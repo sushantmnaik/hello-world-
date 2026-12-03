@@ -1,0 +1,14 @@
+{
+  "name": "freshman-guide-portal",
+  "version": "1.0.0",
+  "description": "Freshman Guide & Student Portal with SQLite database and responsive web UI",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/api.test.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "license": "MIT"
+}

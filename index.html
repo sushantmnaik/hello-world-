@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Freshman Guide | RRCE Student Portal</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
+    <div class="logo">
+      <div class="logo-icon" aria-hidden="true">🎓</div>
+      <div>
+        <h2>Freshman Guide</h2>
+        <p>RRCE Student Portal</p>
+      </div>
+    </div>
+
+    <p class="nav-label">STUDENT MENU</p>
+    <nav id="navigation">
+      <a class="nav-link active" href="#home"><span aria-hidden="true">⌂</span>Home</a>
+      <a class="nav-link" href="#profile"><span aria-hidden="true">👤</span>Student Profile</a>
+      <a class="nav-link" href="#departments"><span aria-hidden="true">🏛</span>Departments</a>
+      <a class="nav-link" href="#timetable"><span aria-hidden="true">▦</span>Timetables</a>
+      <a class="nav-link" href="#planner"><span aria-hidden="true">✅</span>Study Planner</a>
+      <a class="nav-link" href="#faculty"><span aria-hidden="true">👨‍🏫</span>Faculty Directory</a>
+      <a class="nav-link" href="#updates"><span aria-hidden="true">📢</span>Daily Updates</a>
+      <a class="nav-link" href="#clubs"><span aria-hidden="true">🤝</span>Clubs &amp; Groups</a>
+      <a class="nav-link" href="#beginners"><span aria-hidden="true">📘</span>Beginner's Guide</a>
+      <a class="nav-link" href="#emergency"><span aria-hidden="true">🚨</span>Emergency Contacts</a>
+      <a class="nav-link" href="#administration"><span aria-hidden="true">🏢</span>Administration</a>
+      <a class="nav-link" href="#rules"><span aria-hidden="true">📋</span>Rules &amp; Resources</a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="db-pill" id="dbStatusBadge">● SQLite Connected</div>
+      <p>✦ Learn · Grow · Succeed ✦</p>
+    </div>
+  </aside>
+
+  <header class="topbar">
+    <button class="menu-button" id="menuButton" aria-label="Toggle navigation menu" aria-expanded="false">☰</button>
+
+    <div class="search-wrap">
+      <span class="search-icon" aria-hidden="true">⌕</span>
+      <input id="globalSearch" type="search" placeholder="Search faculty, departments, clubs, notices..." autocomplete="off" aria-label="Search portal">
+      <div class="search-results hidden" id="searchResults" role="listbox"></div>
+    </div>
+
+    <div class="top-actions">
+      <button class="icon-btn" id="themeToggle" type="button" title="Toggle light/dark theme" aria-label="Toggle theme">🌙</button>
+      <div class="user-chip" id="userChip">
+        <div class="avatar" id="topAvatar">👤</div>
+        <div class="user-chip-meta">
+          <strong id="topUserName">Guest Viewer</strong>
+          <small id="topUserSub">Click to Sign In</small>
+        </div>
+      </div>
+      <button class="btn btn-sm btn-primary" id="authActionBtn" type="button">Sign In</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" id="home">
+      <div class="hero-content">
+        <p class="eyebrow">RAJARAGESWARI COLLEGE OF ENGINEERING · CAMPUS PORTAL</p>
+        <h1>Your Engineering Journey<br><em>Starts Here!</em></h1>
+        <p id="heroSubtitle">Interactive timetables, department guides, faculty directory, clubs, and personal study planner backed by a live SQLite database.</p>
+        <div class="hero-actions">
+          <a class="btn btn-light" href="#timetable">View My Timetable →</a>
+          <a class="btn btn-ghost" href="#beginners">Explore Beginner's Guide</a>
+        </div>
+      </div>
+      <div class="hero-stats" id="heroStats">
+        <div class="stat-pill"><strong id="statDepts">7</strong><span>Departments</span></div>
+        <div class="stat-pill"><strong id="statFaculty">14</strong><span>Faculty</span></div>
+        <div class="stat-pill"><strong id="statClubs">6</strong><span>Campus Clubs</span></div>
+        <div class="stat-pill"><strong id="statSlots">0</strong><span>Class Slots</span></div>
+      </div>
+    </section>
+
+    <section class="section quick-strip">
+      <div class="quick-grid">
+        <a class="quick" href="#timetable"><div class="quick-icon">🗓️</div><div><h3>Class Timetables</h3><p>Filter by branch, sem &amp; section</p></div></a>
+        <a class="quick" href="#profile"><div class="quick-icon">🪪</div><div><h3>Student Profile</h3><p>Update academic info &amp; password</p></div></a>
+        <a class="quick" href="#planner"><div class="quick-icon">✅</div><div><h3>Study Planner</h3><p>Track assignments &amp; tasks</p></div></a>
+        <a class="quick" href="#emergency"><div class="quick-icon">🚨</div><div><h3>Emergency 112</h3><p>Campus security &amp; helplines</p></div></a>
+      </div>
+    </section>
+
+    <div class="layout-2col section">
+      <section class="panel" id="profile">
+        <div class="panel-header">
+          <div class="panel-title">
+            <div class="panel-icon">🪪</div>
+            <div>
+              <h3>Student Account &amp; Profile</h3>
+              <p id="profileHeaderSub">Sign in to manage your saved academic profile</p>
+            </div>
+          </div>
+          <span class="role-badge hidden" id="roleBadge">Student</span>
+        </div>
+
+        <div id="guestProfilePrompt" class="empty-callout">
+          <p>Sign in with your admission number or try a 1-click demo account to edit your profile, save your study planner, join clubs, and track your Freshman Guide progress.</p>
+          <div class="btn-row">
+            <button class="btn btn-primary" id="openLoginFromProfile" type="button">Sign In / Register</button>
+            <button class="btn btn-outline" id="demoStudentBtn" type="button">Demo Student (Aarav)</button>
+            <button class="btn btn-outline" id="demoAdminBtn" type="button">Demo Admin</button>
+          </div>
+        </div>
+
+        <form id="profileForm" class="form-grid hidden">
+          <div class="field">
+            <label for="profAdmission">Admission Number</label>
+            <input type="text" id="profAdmission" readonly>
+          </div>
+          <div class="field">
+            <label for="profName">Full Name</label>
+            <input type="text" id="profName" required>
+          </div>
+          <div class="field">
+            <label for="profEmail">College Email</label>
+            <input type="email" id="profEmail" required>
+          </div>
+          <div class="field">
+            <label for="profPhone">Phone Number</label>
+            <input type="tel" id="profPhone" placeholder="+91 98450 00000">
+          </div>
+          <div class="field">
+            <label for="profDept">Department</label>
+            <select id="profDept" required>
+              <option value="Computer Science">Computer Science</option>
+              <option value="Electronics and Communication">Electronics and Communication</option>
+              <option value="Mechanical">Mechanical</option>
+              <option value="Civil">Civil</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="profYear">Academic Year</label>
+            <select id="profYear" required>
+              <option value="First Year">First Year</option>
+              <option value="Second Year">Second Year</option>
+              <option value="Third Year">Third Year</option>
+              <option value="Fourth Year">Fourth Year</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="profSem">Semester</label>
+            <select id="profSem" required>
+              <option value="1">Semester 1</option>
+              <option value="2">Semester 2</option>
+              <option value="3">Semester 3</option>
+              <option value="4">Semester 4</option>
+              <option value="5">Semester 5</option>
+              <option value="6">Semester 6</option>
+              <option value="7">Semester 7</option>
+              <option value="8">Semester 8</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="profSection">Section</label>
+            <select id="profSection" required>
+              <option value="A">Section A</option>
+              <option value="B">Section B</option>
+              <option value="C">Section C</option>
+            </select>
+          </div>
+          <div class="field field-full">
+            <label for="profCollege">College</label>
+            <input type="text" id="profCollege" value="Rajarajeswari College of Engineering" readonly>
+          </div>
+          <div class="field-full form-actions">
+            <button type="submit" class="btn btn-primary">Save Profile</button>
+            <button type="button" class="btn btn-outline" id="openPasswordModalBtn">🔐 Change Password</button>
+            <button type="button" class="btn btn-danger-outline" id="logoutBtn">Sign Out</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel" id="updates">
+        <div class="panel-header">
+          <div class="panel-title">
+            <div class="panel-icon">📢</div>
+            <div>
+              <h3>Daily Updates</h3>
+              <p>Campus announcements &amp; notices</p>
+            </div>
+          </div>
+          <button class="btn btn-sm btn-primary admin-only hidden" id="addUpdateBtn" type="button">+ Post Notice</button>
+        </div>
+
+        <div class="filter-pills" id="updateFilters">
+          <button class="pill active" data-cat="ALL" type="button">All</button>
+          <button class="pill" data-cat="Academic" type="button">Academic</button>
+          <button class="pill" data-cat="Students" type="button">Students</button>
+          <button class="pill" data-cat="Events" type="button">Events</button>
+          <button class="pill" data-cat="Exams" type="button">Exams</button>
+        </div>
+
+        <div id="updatesList" class="updates-list"></div>
+      </section>
+    </div>
+
+    <section class="panel section" id="departments">
+      <div class="panel-header">
+        <div class="panel-title">
+          <div class="panel-icon">🏛️</div>
+          <div>
+            <h3>Engineering Departments</h3>
+            <p>Click any department to filter its timetable &amp; faculty</p>
+          </div>
+        </div>
+        <button class="btn btn-sm btn-primary admin-only hidden" id="addDeptBtn" type="button">+ Add Department</button>
+      </div>
+      <div id="departmentsGrid" class="dept-grid"></div>
+    </section>
+
+    <section class="panel section" id="timetable">
+      <div class="panel-header">
+        <div class="panel-title">
+          <div class="panel-icon">🗓️</div>
+          <div>
+            <h3>Class Timetable</h3>
+            <p>Live weekly schedule from database</p>
+          </div>
+        </div>
+        <button class="btn btn-sm btn-primary admin-only hidden" id="addSlotBtn" type="button">+ Add / Edit Slot</button>
+      </div>
+
+      <div class="timetable-controls">
+        <div class="field-inline">
+          <label for="ttDept">Department</label>
+          <select id="ttDept">
+            <option value="Computer Science">Computer Science</option>
+            <option value="Electronics and Communication">Electronics and Communication</option>
+            <option value="Mechanical">Mechanical</option>
+            <option value="Civil">Civil</option>
+          </select>
+        </div>
+        <div class="field-inline">
+          <label for="ttSem">Semester</label>
+          <select id="ttSem">
+            <option value="1">Semester 1</option>
+            <option value="2">Semester 2</option>
+            <option value="3">Semester 3</option>
+            <option value="4">Semester 4</option>
+            <option value="5">Semester 5</option>
+            <option value="6">Semester 6</option>
+            <option value="7">Semester 7</option>
+            <option value="8">Semester 8</option>
+          </select>
+        </div>
+        <div class="field-inline">
+          <label for="ttSec">Section</label>
+          <select id="ttSec">
+            <option value="A">Section A</option>
+            <option value="B">Section B</option>
+            <option value="C">Section C</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" id="loadTimetableBtn" type="button">View Timetable</button>
+      </div>
+
+      <div class="filter-pills" id="dayFilterPills">
+        <button class="pill active" data-day="ALL" type="button">Full Week</button>
+        <button class="pill" data-day="Monday" type="button">Mon</button>
+        <button class="pill" data-day="Tuesday" type="button">Tue</button>
+        <button class="pill" data-day="Wednesday" type="button">Wed</button>
+        <button class="pill" data-day="Thursday" type="button">Thu</button>
+        <button class="pill" data-day="Friday" type="button">Fri</button>
+        <button class="pill" data-day="Saturday" type="button">Sat</button>
+      </div>
+
+      <div class="table-wrap" id="timetableContainer"></div>
+    </section>
+
+    <div class="layout-2col section">
+      <section class="panel" id="planner">
+        <div class="panel-header">
+          <div class="panel-title">
+            <div class="panel-icon">✅</div>
+            <div>
+              <h3>Personal Study Planner</h3>
+              <p>Saved tasks &amp; assignment deadlines</p>
+            </div>
+          </div>
+          <span class="badge" id="taskCountBadge">0 pending</span>
+        </div>
+
+        <form id="taskForm" class="task-form">
+          <input type="text" id="taskTitle" placeholder="Add study task or assignment..." required>
+          <input type="text" id="taskSubject" placeholder="Subject (e.g. C Prog)">
+          <input type="date" id="taskDue" aria-label="Due date">
+          <select id="taskPriority" aria-label="Priority">
+            <option value="High">High</option>
+            <option value="Medium" selected>Medium</option>
+            <option value="Low">Low</option>
+          </select>
+          <button class="btn btn-primary" type="submit">Add Task</button>
+        </form>
+
+        <div id="tasksList" class="tasks-list"></div>
+      </section>
+
+      <section class="panel" id="beginners">
+        <div class="panel-header">
+          <div class="panel-title">
+            <div class="panel-icon">📘</div>
+            <div>
+              <h3>Beginner's Guide Checklist</h3>
+              <p>Track your first-year onboarding</p>
+            </div>
+          </div>
+          <span class="badge" id="guidePercentBadge">0% done</span>
+        </div>
+
+        <div class="progress-track" aria-label="Onboarding progress">
+          <div class="progress-fill" id="guideProgressFill" style="width:0%"></div>
+        </div>
+
+        <div id="guideStepsList" class="guide-steps"></div>
+      </section>
+    </div>
+
+    <section class="panel section" id="faculty">
+      <div class="panel-header">
+        <div class="panel-title">
+          <div class="panel-icon">👨‍🏫</div>
+          <div>
+            <h3>Faculty Directory</h3>
+            <p>Office hours, subjects, and verified college contacts</p>
+          </div>
+        </div>
+        <div class="header-controls">
+          <select id="facultyDeptFilter" aria-label="Filter faculty by department">
+            <option value="">All Departments</option>
+          </select>
+          <button class="btn btn-sm btn-primary admin-only hidden" id="addFacultyBtn" type="button">+ Add Faculty</button>
+        </div>
+      </div>
+      <div id="facultyGrid" class="faculty-grid"></div>
+    </section>
+
+    <section class="panel section" id="clubs">
+      <div class="panel-header">
+        <div class="panel-title">
+          <div class="panel-icon">🤝</div>
+          <div>
+            <h3>Clubs &amp; Student Communities</h3>
+            <p>Join clubs to receive meeting schedules and connect with peers</p>
+          </div>
+        </div>
+      </div>
+      <div id="clubsGrid" class="clubs-grid"></div>
+    </section>
+
+    <div class="layout-3col section">
+      <section class="panel" id="emergency">
+        <div class="panel-title">
+          <div class="panel-icon">🚨</div>
+          <div>
+            <h3>Emergency Contacts</h3>
+            <p>24/7 campus &amp; national helplines</p>
+          </div>
+        </div>
+        <div id="emergencyList"></div>
+      </section>
+
+      <section class="panel" id="administration">
+        <div class="panel-title">
+          <div class="panel-icon">🏢</div>
+          <div>
+            <h3>Administration</h3>
+            <p>Campus offices &amp; student services</p>
+          </div>
+        </div>
+        <div id="adminContactsList"></div>
+      </section>
+
+      <section class="panel" id="rules">
+        <div class="panel-title">
+          <div class="panel-icon">📋</div>
+          <div>
+            <h3>Rules &amp; Learning Resources</h3>
+            <p>Campus guidelines &amp; curated study links</p>
+          </div>
+        </div>
+        <ul class="rules-list">
+          <li>Maintain at least 85% attendance across lectures and labs.</li>
+          <li>Always carry your valid RRCE Student ID card on campus.</li>
+          <li>Follow laboratory safety protocols and dress codes.</li>
+          <li>Submit assignments and lab records on schedule.</li>
+        </ul>
+        <div id="resourcesList" class="resources-list"></div>
+      </section>
+    </div>
+
+    <section class="panel section admin-only hidden" id="adminStudentsPanel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <div class="panel-icon">🗂️</div>
+          <div>
+            <h3>Registered Students Database</h3>
+            <p>Admin view of student records stored in SQLite</p>
+          </div>
+        </div>
+        <button class="btn btn-sm btn-outline" id="refreshStudentsBtn" type="button">↻ Refresh</button>
+      </div>
+      <div class="table-wrap" id="studentsTableWrap"></div>
+    </section>
+
+    <footer>
+      <span>© 2026 Freshman Guide | Rajarajeswari College of Engineering</span>
+      <span>Powered by SQLite · Learn · Grow · Succeed ♥</span>
+    </footer>
+  </main>
+
+  <!-- Auth Modal -->
+  <div class="modal-overlay hidden" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="authModalTitle">Student Portal Sign In</h3>
+        <button class="icon-btn" data-close-modal="authModal" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="tabs">
+        <button class="tab-btn active" data-auth-tab="login" type="button">Sign In</button>
+        <button class="tab-btn" data-auth-tab="register" type="button">Create Account</button>
+      </div>
+
+      <form id="loginForm" class="modal-body">
+        <div class="field">
+          <label for="loginAdmission">Admission Number</label>
+          <input type="text" id="loginAdmission" placeholder="e.g. RRCE2026CSE001" required>
+        </div>
+        <div class="field">
+          <label for="loginPassword">Password</label>
+          <input type="password" id="loginPassword" placeholder="Enter your password" required>
+        </div>
+        <div class="demo-box">
+          <span>Quick Demo Accounts:</span>
+          <div class="btn-row">
+            <button type="button" class="btn btn-sm btn-outline" id="fillDemoStudent">Student (RRCE2026CSE001)</button>
+            <button type="button" class="btn btn-sm btn-outline" id="fillDemoAdmin">Admin (ADMIN001)</button>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Sign In</button>
+      </form>
+
+      <form id="registerForm" class="modal-body hidden">
+        <div class="form-grid">
+          <div class="field">
+            <label for="regAdmission">Admission Number</label>
+            <input type="text" id="regAdmission" placeholder="RRCE2026CSE099" required>
+          </div>
+          <div class="field">
+            <label for="regName">Full Name</label>
+            <input type="text" id="regName" placeholder="Your Full Name" required>
+          </div>
+          <div class="field">
+            <label for="regEmail">Email</label>
+            <input type="email" id="regEmail" placeholder="name@rrce.edu.in" required>
+          </div>
+          <div class="field">
+            <label for="regPhone">Phone</label>
+            <input type="tel" id="regPhone" placeholder="+91 98450 00000">
+          </div>
+          <div class="field">
+            <label for="regDept">Department</label>
+            <select id="regDept" required>
+              <option value="Computer Science">Computer Science</option>
+              <option value="Electronics and Communication">Electronics and Communication</option>
+              <option value="Mechanical">Mechanical</option>
+              <option value="Civil">Civil</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="regYear">Academic Year</label>
+            <select id="regYear" required>
+              <option value="First Year">First Year</option>
+              <option value="Second Year">Second Year</option>
+              <option value="Third Year">Third Year</option>
+              <option value="Fourth Year">Fourth Year</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="regSem">Semester</label>
+            <select id="regSem" required>
+              <option value="1">Semester 1</option>
+              <option value="2">Semester 2</option>
+              <option value="3">Semester 3</option>
+              <option value="4">Semester 4</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="regSec">Section</label>
+            <select id="regSec" required>
+              <option value="A">Section A</option>
+              <option value="B">Section B</option>
+              <option value="C">Section C</option>
+            </select>
+          </div>
+          <div class="field field-full">
+            <label for="regPassword">Password (min 6 characters)</label>
+            <input type="password" id="regPassword" minlength="6" required>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Register &amp; Sign In</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Password Modal -->
+  <div class="modal-overlay hidden" id="passwordModal" role="dialog" aria-modal="true" aria-labelledby="passwordModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="passwordModalTitle">🔐 Change Password</h3>
+        <button class="icon-btn" data-close-modal="passwordModal" type="button" aria-label="Close">✕</button>
+      </div>
+      <form id="passwordForm" class="modal-body">
+        <div class="field">
+          <label for="currentPassword">Current Password</label>
+          <input type="password" id="currentPassword" required>
+        </div>
+        <div class="field">
+          <label for="newPassword">New Password (min 6 chars)</label>
+          <input type="password" id="newPassword" minlength="6" required>
+        </div>
+        <div class="field">
+          <label for="confirmPassword">Confirm New Password</label>
+          <input type="password" id="confirmPassword" minlength="6" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Update Password</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Admin Action Modal (Notice / Department / Faculty / Timetable Slot) -->
+  <div class="modal-overlay hidden" id="adminModal" role="dialog" aria-modal="true" aria-labelledby="adminModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="adminModalTitle">Manage Record</h3>
+        <button class="icon-btn" data-close-modal="adminModal" type="button" aria-label="Close">✕</button>
+      </div>
+      <form id="adminForm" class="modal-body"></form>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
