@@ -50,22 +50,6 @@ function showToast(message, type = "info") {
   setTimeout(() => toast.remove(), 3400);
 }
 
-async function api(url, options = {}) {
-  const res = await fetch(url, {
-    credentials: "same-origin",
-    headers: {
-      "Content-Type": "application/json",
-      ...(options.headers || {})
-    },
-    ...options
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(data.error || `Request failed (${res.status})`);
-  }
-  return data;
-}
-
 function openModal(id) {
   document.getElementById(id).classList.remove("hidden");
 }
@@ -119,10 +103,50 @@ function updateActiveNav() {
 }
 window.addEventListener("scroll", updateActiveNav);
 
+/* Turso Config Modal */
+async function syncDbModalFields() {
+  const cfg = await PortalDB.resolveConfig();
+  document.getElementById("dbUrlInput").value = cfg.url || PortalDB.DEFAULT_LIBSQL_URL;
+  document.getElementById("dbTokenInput").value = cfg.token || "";
+}
+
+document.getElementById("dbStatusBadge").addEventListener("click", async () => {
+  await syncDbModalFields();
+  openModal("dbModal");
+});
+
+document.getElementById("openDbModalBtn").addEventListener("click", async () => {
+  await syncDbModalFields();
+  openModal("dbModal");
+});
+
+document.getElementById("dbConfigForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  PortalDB.setRuntimeOverride(
+    document.getElementById("dbUrlInput").value,
+    document.getElementById("dbTokenInput").value
+  );
+  closeModal("dbModal");
+  await loadPortal();
+});
+
+document.getElementById("clearDbOverrideBtn").addEventListener("click", async () => {
+  PortalDB.clearRuntimeOverride();
+  await syncDbModalFields();
+  closeModal("dbModal");
+  await loadPortal();
+  showToast("Reset to .env / env.js settings.");
+});
+
 /* Bootstrap & Rendering */
 async function loadPortal() {
+  const badge = document.getElementById("dbStatusBadge");
+  const banner = document.getElementById("tursoSetupBanner");
+  badge.classList.remove("warn");
+  badge.textContent = "● Connecting Turso...";
+
   try {
-    const [boot, health] = await Promise.all([api("/api/bootstrap"), api("/api/health")]);
+    const boot = await PortalDB.getBootstrap();
     state.user = boot.user;
     state.departments = boot.departments;
     state.faculty = boot.faculty;
@@ -133,11 +157,12 @@ async function loadPortal() {
     state.tasks = boot.tasks;
     state.guideProgress = boot.guideProgress;
 
-    document.getElementById("statDepts").textContent = health.counts.departments;
-    document.getElementById("statFaculty").textContent = health.counts.faculty;
-    document.getElementById("statClubs").textContent = health.counts.clubs;
-    document.getElementById("statSlots").textContent = health.counts.timetable_slots;
-    document.getElementById("dbStatusBadge").textContent = "● SQLite Connected";
+    document.getElementById("statDepts").textContent = boot.counts.departments;
+    document.getElementById("statFaculty").textContent = boot.counts.faculty;
+    document.getElementById("statClubs").textContent = boot.counts.clubs;
+    document.getElementById("statSlots").textContent = boot.counts.timetable_slots;
+    badge.textContent = "● Turso Connected";
+    banner.classList.add("hidden");
 
     populateDepartmentSelects();
     renderUserState();
@@ -160,8 +185,15 @@ async function loadPortal() {
       await loadStudentsTable();
     }
   } catch (err) {
-    document.getElementById("dbStatusBadge").textContent = "● Offline / Error";
-    showToast(err.message, "error");
+    badge.classList.add("warn");
+    if (err.code === "MISSING_TOKEN") {
+      badge.textContent = "● Turso: Token Needed";
+      banner.classList.remove("hidden");
+    } else {
+      badge.textContent = "● Turso: Connection Error";
+      banner.classList.remove("hidden");
+      showToast(err.message, "error");
+    }
   }
 }
 
@@ -286,8 +318,7 @@ async function loadTimetable() {
   const sec = document.getElementById("ttSec").value;
   if (!deptId) return;
 
-  const data = await api(`/api/timetables?department_id=${encodeURIComponent(deptId)}&semester=${encodeURIComponent(sem)}&section=${encodeURIComponent(sec)}`);
-  state.slots = data.slots;
+  state.slots = await PortalDB.getTimetable(deptId, sem, sec);
   renderTimetable();
 }
 
@@ -334,8 +365,7 @@ function renderTimetable() {
   if (isAdmin) {
     container.querySelectorAll("[data-del-slot]").forEach((btn) => {
       btn.addEventListener("click", async () => {
-        const id = btn.getAttribute("data-del-slot");
-        await api(`/api/timetables/${id}`, { method: "DELETE" });
+        await PortalDB.deleteTimetableSlot(btn.getAttribute("data-del-slot"));
         showToast("Timetable slot removed.", "success");
         await loadTimetable();
       });
@@ -376,7 +406,7 @@ function renderUpdates() {
   if (isAdmin) {
     list.querySelectorAll("[data-del-update]").forEach((btn) => {
       btn.addEventListener("click", async () => {
-        await api(`/api/updates/${btn.getAttribute("data-del-update")}`, { method: "DELETE" });
+        await PortalDB.deleteUpdate(btn.getAttribute("data-del-update"));
         showToast("Notice deleted.", "success");
         await loadPortal();
       });
@@ -422,7 +452,7 @@ function renderFaculty() {
   if (isAdmin) {
     grid.querySelectorAll("[data-del-faculty]").forEach((btn) => {
       btn.addEventListener("click", async () => {
-        await api(`/api/faculty/${btn.getAttribute("data-del-faculty")}`, { method: "DELETE" });
+        await PortalDB.deleteFaculty(btn.getAttribute("data-del-faculty"));
         showToast("Faculty record removed.", "success");
         await loadPortal();
       });
@@ -464,7 +494,7 @@ function renderClubs() {
         return;
       }
       const id = btn.getAttribute("data-toggle-club");
-      const res = await api(`/api/clubs/${id}/toggle`, { method: "POST" });
+      const res = await PortalDB.toggleClub(id);
       const club = state.clubs.find((c) => c.id === Number(id));
       if (club) {
         club.is_member = res.is_member;
@@ -481,7 +511,7 @@ function renderTasks() {
   const badge = document.getElementById("taskCountBadge");
   if (!state.user) {
     badge.textContent = "Sign in to save";
-    list.innerHTML = `<p style="color:var(--muted);font-size:13px">Sign in to add and track your personal assignments in the database.</p>`;
+    list.innerHTML = `<p style="color:var(--muted);font-size:13px">Sign in to add and track your personal assignments in Turso.</p>`;
     return;
   }
 
@@ -511,12 +541,9 @@ function renderTasks() {
   list.querySelectorAll("[data-toggle-task]").forEach((cb) => {
     cb.addEventListener("change", async () => {
       const id = cb.getAttribute("data-toggle-task");
-      const res = await api(`/api/tasks/${id}`, {
-        method: "PATCH",
-        body: JSON.stringify({ is_completed: cb.checked })
-      });
+      const updated = await PortalDB.updateTask(id, { is_completed: cb.checked });
       const idx = state.tasks.findIndex((t) => t.id === Number(id));
-      if (idx !== -1) state.tasks[idx] = res.task;
+      if (idx !== -1) state.tasks[idx] = updated;
       renderTasks();
     });
   });
@@ -524,7 +551,7 @@ function renderTasks() {
   list.querySelectorAll("[data-del-task]").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const id = btn.getAttribute("data-del-task");
-      await api(`/api/tasks/${id}`, { method: "DELETE" });
+      await PortalDB.deleteTask(id);
       state.tasks = state.tasks.filter((t) => t.id !== Number(id));
       renderTasks();
       showToast("Task deleted.", "success");
@@ -562,11 +589,7 @@ function renderGuideSteps() {
         return;
       }
       const stepNo = Number(cb.getAttribute("data-guide-step"));
-      const res = await api("/api/guide-progress", {
-        method: "POST",
-        body: JSON.stringify({ step_no: stepNo, completed: cb.checked })
-      });
-      state.guideProgress = res.guideProgress;
+      state.guideProgress = await PortalDB.setGuideStep(stepNo, cb.checked);
       renderGuideSteps();
     });
   });
@@ -623,7 +646,7 @@ function renderContactsAndResources() {
 
 async function loadStudentsTable() {
   const wrap = document.getElementById("studentsTableWrap");
-  const { students } = await api("/api/students");
+  const students = await PortalDB.listStudents();
   wrap.innerHTML = `
     <table>
       <thead>
@@ -694,10 +717,7 @@ document.querySelectorAll("[data-auth-tab]").forEach((tab) => {
 });
 
 async function signInWithCredentials(admissionNo, password) {
-  await api("/api/auth/login", {
-    method: "POST",
-    body: JSON.stringify({ admission_no: admissionNo, password })
-  });
+  await PortalDB.login(admissionNo, password);
   closeModal("authModal");
   await loadPortal();
   showToast(`Signed in as ${admissionNo}`, "success");
@@ -733,19 +753,16 @@ document.getElementById("loginForm").addEventListener("submit", async (e) => {
 document.getElementById("registerForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   try {
-    await api("/api/auth/register", {
-      method: "POST",
-      body: JSON.stringify({
-        admission_no: document.getElementById("regAdmission").value,
-        full_name: document.getElementById("regName").value,
-        email: document.getElementById("regEmail").value,
-        phone: document.getElementById("regPhone").value,
-        department_id: Number(document.getElementById("regDept").value),
-        academic_year: document.getElementById("regYear").value,
-        semester: Number(document.getElementById("regSem").value),
-        section: document.getElementById("regSec").value,
-        password: document.getElementById("regPassword").value
-      })
+    await PortalDB.register({
+      admission_no: document.getElementById("regAdmission").value,
+      full_name: document.getElementById("regName").value,
+      email: document.getElementById("regEmail").value,
+      phone: document.getElementById("regPhone").value,
+      department_id: Number(document.getElementById("regDept").value),
+      academic_year: document.getElementById("regYear").value,
+      semester: Number(document.getElementById("regSem").value),
+      section: document.getElementById("regSec").value,
+      password: document.getElementById("regPassword").value
     });
     closeModal("authModal");
     await loadPortal();
@@ -758,21 +775,17 @@ document.getElementById("registerForm").addEventListener("submit", async (e) => 
 document.getElementById("profileForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   try {
-    const res = await api("/api/profile", {
-      method: "PUT",
-      body: JSON.stringify({
-        full_name: document.getElementById("profName").value,
-        email: document.getElementById("profEmail").value,
-        phone: document.getElementById("profPhone").value,
-        department_id: Number(document.getElementById("profDept").value),
-        academic_year: document.getElementById("profYear").value,
-        semester: Number(document.getElementById("profSem").value),
-        section: document.getElementById("profSection").value
-      })
+    state.user = await PortalDB.updateProfile({
+      full_name: document.getElementById("profName").value,
+      email: document.getElementById("profEmail").value,
+      phone: document.getElementById("profPhone").value,
+      department_id: Number(document.getElementById("profDept").value),
+      academic_year: document.getElementById("profYear").value,
+      semester: Number(document.getElementById("profSem").value),
+      section: document.getElementById("profSection").value
     });
-    state.user = res.user;
     renderUserState();
-    showToast("Student profile saved to database!", "success");
+    showToast("Student profile saved to Turso!", "success");
   } catch (err) {
     showToast(err.message, "error");
   }
@@ -788,10 +801,7 @@ document.getElementById("passwordForm").addEventListener("submit", async (e) => 
     return;
   }
   try {
-    await api("/api/auth/change-password", {
-      method: "POST",
-      body: JSON.stringify({ current_password: currentPassword, new_password: newPassword })
-    });
+    await PortalDB.changePassword(currentPassword, newPassword);
     e.target.reset();
     closeModal("passwordModal");
     showToast("Password updated successfully!", "success");
@@ -801,7 +811,7 @@ document.getElementById("passwordForm").addEventListener("submit", async (e) => 
 });
 
 document.getElementById("logoutBtn").addEventListener("click", async () => {
-  await api("/api/auth/logout", { method: "POST" });
+  await PortalDB.logout();
   await loadPortal();
   showToast("Signed out.");
 });
@@ -842,16 +852,13 @@ document.getElementById("taskForm").addEventListener("submit", async (e) => {
     return;
   }
   try {
-    const res = await api("/api/tasks", {
-      method: "POST",
-      body: JSON.stringify({
-        title: document.getElementById("taskTitle").value,
-        subject: document.getElementById("taskSubject").value || "General",
-        due_date: document.getElementById("taskDue").value,
-        priority: document.getElementById("taskPriority").value
-      })
+    const task = await PortalDB.createTask({
+      title: document.getElementById("taskTitle").value,
+      subject: document.getElementById("taskSubject").value || "General",
+      due_date: document.getElementById("taskDue").value,
+      priority: document.getElementById("taskPriority").value
     });
-    state.tasks.unshift(res.task);
+    state.tasks.unshift(task);
     e.target.reset();
     renderTasks();
     showToast("Task added to study planner!", "success");
@@ -878,7 +885,7 @@ searchInput.addEventListener("input", () => {
   }
   searchTimer = setTimeout(async () => {
     try {
-      const { results } = await api(`/api/search?q=${encodeURIComponent(q)}`);
+      const results = await PortalDB.search(q);
       if (!results.length) {
         searchResults.innerHTML = `<div class="search-item"><small>No matching records found for "${escapeHtml(q)}"</small></div>`;
       } else {
@@ -999,42 +1006,30 @@ document.getElementById("adminForm").addEventListener("submit", async (e) => {
   const payload = Object.fromEntries(fd.entries());
   try {
     if (state.adminModeType === "update") {
-      await api("/api/updates", {
-        method: "POST",
-        body: JSON.stringify({
-          ...payload,
-          department_id: payload.department_id ? Number(payload.department_id) : null,
-          is_pinned: fd.get("is_pinned") === "on"
-        })
+      await PortalDB.createUpdate({
+        ...payload,
+        department_id: payload.department_id ? Number(payload.department_id) : null,
+        is_pinned: fd.get("is_pinned") === "on"
       });
     } else if (state.adminModeType === "department") {
-      await api("/api/departments", {
-        method: "POST",
-        body: JSON.stringify({ ...payload, intake: Number(payload.intake) })
-      });
+      await PortalDB.createDepartment({ ...payload, intake: Number(payload.intake) });
     } else if (state.adminModeType === "faculty") {
-      await api("/api/faculty", {
-        method: "POST",
-        body: JSON.stringify({ ...payload, department_id: Number(payload.department_id) })
-      });
+      await PortalDB.createFaculty({ ...payload, department_id: Number(payload.department_id) });
     } else if (state.adminModeType === "slot") {
       const periodNo = Number(payload.period_no);
       const timeSlot = PERIODS.find((p) => p.no === periodNo)?.time || "09:00 - 09:55";
-      await api("/api/timetables", {
-        method: "POST",
-        body: JSON.stringify({
-          ...payload,
-          department_id: Number(payload.department_id),
-          semester: Number(payload.semester),
-          period_no: periodNo,
-          time_slot: timeSlot,
-          faculty_id: payload.faculty_id ? Number(payload.faculty_id) : null
-        })
+      await PortalDB.upsertTimetableSlot({
+        ...payload,
+        department_id: Number(payload.department_id),
+        semester: Number(payload.semester),
+        period_no: periodNo,
+        time_slot: timeSlot,
+        faculty_id: payload.faculty_id ? Number(payload.faculty_id) : null
       });
     }
     closeModal("adminModal");
     await loadPortal();
-    showToast("Database updated successfully!", "success");
+    showToast("Turso database updated successfully!", "success");
   } catch (err) {
     showToast(err.message, "error");
   }

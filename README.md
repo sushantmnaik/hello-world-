@@ -1,34 +1,30 @@
-# Freshman Guide | RRCE Student Portal
+# Freshman Guide | RRCE Student Portal (Static + Turso + GitHub Pages)
 
-A responsive, full-stack Student Portal & Freshman Guide backed by a relational **SQLite** database (`node:sqlite`, zero external dependencies).
+A **100% static**, responsive Student Portal & Freshman Guide connecting directly to **Turso (libSQL)** over HTTPS (`libsql://fr-sushantmnaik.aws-ap-south-1.turso.io`), ready to deploy directly to **GitHub Pages**.
 
-## Quick Start
+## Host Statically on GitHub Pages
 
-```bash
-npm start
-```
+1. In your GitHub repository (`sushantmnaik/hello-world-`), go to **Settings → Pages** and set **Source** to **GitHub Actions**.
+2. Go to **Settings → Secrets and variables → Actions → New repository secret**:
+   - Name: `TURSO_AUTH_TOKEN` → Value: your Turso database auth token
+   - *(Optional)* Name: `TURSO_DATABASE_URL` → Value: `libsql://fr-sushantmnaik.aws-ap-south-1.turso.io` (already defaulted)
+3. Push to `master` (or `main`). The workflow in `.github/workflows/deploy.yml` runs tests, builds `_site/` with `env.js` from your GitHub Secrets, and deploys directly to GitHub Pages.
 
-Then open [http://localhost:3000](http://localhost:3000) in your browser.
+## Local Development with `.env`
 
-On first run, `data/portal.db` is automatically created from `db/schema.sql` and populated with sample departments, faculty, timetables, notices, clubs, contacts, and demo accounts.
+1. Put your token in `.env` (gitignored):
+   ```env
+   TURSO_DATABASE_URL=libsql://fr-sushantmnaik.aws-ap-south-1.turso.io
+   TURSO_AUTH_TOKEN=your_turso_auth_token_here
+   ```
+2. Run `npm run build` to generate `env.js` (also gitignored), then serve the folder statically (VS Code Live Server, `npx serve`, or `python -m http.server`).
 
-## Demo Accounts
+> **Security Note**: Because this app is **static-only** (no backend server), any `TURSO_AUTH_TOKEN` bundled into `env.js` on a public GitHub Pages site can be inspected by visitors in browser DevTools. Use a scoped/read-only token or keep it for personal/demo use; for public production writes, use a serverless API proxy in front of Turso.
+
+## Demo Accounts (Auto-Seeded on First Connect)
 
 - **Student**: Admission No `RRCE2026CSE001` · Password `student123`
 - **Admin**: Admission No `ADMIN001` · Password `admin123`
-
-## Database Schema (`db/schema.sql`)
-
-- `departments`: Engineering branches, HODs, building blocks, intake
-- `students`: Student profiles with salted `scrypt` password hashes
-- `sessions`: Token-based authentication sessions
-- `faculty`: Faculty directory linked to `departments`
-- `timetable_slots`: Weekly Mon–Sat period schedule by department, semester, and section
-- `updates`: Campus announcements by category (`Academic`, `Students`, `Events`, `Exams`)
-- `clubs` & `club_memberships`: Many-to-many student club memberships
-- `study_tasks`: Personal student assignments and due dates
-- `guide_progress`: Beginner's Guide 5-step onboarding tracker
-- `contacts` & `resources`: Emergency helplines, administration offices, and learning links
 
 ## Running Tests
 
