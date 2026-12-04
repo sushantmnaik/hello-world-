@@ -195,6 +195,26 @@ test("Turso static client URL mapping, seeding, auth, tasks, clubs, and search",
   const clubToggle = await PortalDB.toggleClub(1);
   assert.equal(clubToggle.is_member, true);
 
+  // Contacts seeded (Emergency + Administration)
+  const emergencyContacts = boot.contacts.filter((c) => c.group_type === "emergency");
+  const adminContacts = boot.contacts.filter((c) => c.group_type === "administration");
+  assert.ok(emergencyContacts.length >= 10);
+  assert.ok(adminContacts.length >= 6);
+
+  // Student cannot create clubs or contacts
+  await assert.rejects(
+    () =>
+      PortalDB.createClub({
+        name: "Unauthorized Club",
+        category: "Tech",
+        description: "Test",
+        coordinator: "Prof",
+        meeting_schedule: "Fri",
+        venue: "Hall"
+      }),
+    /Administrator privileges required/
+  );
+
   // Timetable & Search
   const slots = await PortalDB.getTimetable(1, 1, "A");
   assert.ok(slots.length >= 30);
@@ -202,11 +222,59 @@ test("Turso static client URL mapping, seeding, auth, tasks, clubs, and search",
   const hits = await PortalDB.search("Coding");
   assert.ok(hits.some((h) => h.title === "Coding Club"));
 
-  // Admin login & notice creation
+  // Admin login, notice, club creation, and contact creation
   await PortalDB.logout();
   const admin = await PortalDB.login("ADMIN001", "admin123");
   assert.equal(admin.role, "admin");
   await PortalDB.createUpdate({ category: "Events", title: "Static Turso Launch", content: "Live on Turso!", is_pinned: true });
+
+  const newClub = await PortalDB.createClub({
+    name: "Open Source Community",
+    category: "Software & Linux",
+    icon: "🐧",
+    description: "Contribute to open-source projects together.",
+    coordinator: "Prof. Niharika Joshi",
+    meeting_schedule: "Saturdays · 2:00 PM",
+    venue: "CSE Lab 1"
+  });
+  assert.equal(newClub.name, "Open Source Community");
+
+  // Student joins the newly created club
+  await PortalDB.logout();
+  await PortalDB.login("RRCE2026CSE077", "password123");
+  const joinedNew = await PortalDB.toggleClub(newClub.id);
+  assert.equal(joinedNew.is_member, true);
+  assert.equal(joinedNew.member_count, 1);
+
+  // Admin adds an emergency contact & administration office, then cleans up
+  await PortalDB.logout();
+  await PortalDB.login("ADMIN001", "admin123");
+  const newEmergency = await PortalDB.createContact({
+    group_type: "emergency",
+    title: "Campus Transport Desk",
+    subtitle: "Late bus & shuttle support",
+    phone: "+91 80 2843 7199",
+    location: "Transport Bay"
+  });
+  assert.equal(newEmergency.group_type, "emergency");
+
+  const newAdminOffice = await PortalDB.createContact({
+    group_type: "administration",
+    title: "Training & Placement Cell",
+    subtitle: "Internships & campus placements",
+    phone: "+91 80 2843 7150",
+    email: "placements@rrce.edu.in",
+    location: "Block A · 4th Floor"
+  });
+  assert.equal(newAdminOffice.group_type, "administration");
+
   const boot2 = await PortalDB.getBootstrap();
   assert.ok(boot2.updates.some((u) => u.title === "Static Turso Launch"));
+  assert.ok(boot2.clubs.some((c) => c.name === "Open Source Community"));
+  assert.ok(boot2.contacts.some((c) => c.title === "Campus Transport Desk"));
+  assert.ok(boot2.contacts.some((c) => c.title === "Training & Placement Cell"));
+
+  await PortalDB.deleteClub(newClub.id);
+  await PortalDB.deleteContact(newEmergency.id);
+  await PortalDB.deleteContact(newAdminOffice.id);
 });

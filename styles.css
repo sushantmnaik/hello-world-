@@ -1164,6 +1164,13 @@ th {
   color: var(--muted);
 }
 
+.contact-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
 .call-chip {
   padding: 6px 10px;
   border-radius: 8px;
@@ -1172,6 +1179,11 @@ th {
   font-size: 11.5px;
   font-weight: 700;
   white-space: nowrap;
+}
+
+.call-chip.emergency {
+  background: var(--danger-bg);
+  color: var(--danger);
 }
 
 .rules-list {

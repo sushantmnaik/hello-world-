@@ -353,29 +353,42 @@
             <p>Join clubs to receive meeting schedules and connect with peers</p>
           </div>
         </div>
+        <div class="header-controls">
+          <div class="filter-pills" id="clubFilters" style="margin-bottom:0">
+            <button class="pill active" data-club-filter="ALL" type="button">All Clubs</button>
+            <button class="pill" data-club-filter="JOINED" type="button">My Joined Clubs</button>
+          </div>
+          <button class="btn btn-sm btn-primary admin-only hidden" id="addClubBtn" type="button">+ Create Club / Community</button>
+        </div>
       </div>
       <div id="clubsGrid" class="clubs-grid"></div>
     </section>
 
     <div class="layout-3col section">
       <section class="panel" id="emergency">
-        <div class="panel-title">
-          <div class="panel-icon">🚨</div>
-          <div>
-            <h3>Emergency Contacts</h3>
-            <p>24/7 campus &amp; national helplines</p>
+        <div class="panel-header">
+          <div class="panel-title">
+            <div class="panel-icon">🚨</div>
+            <div>
+              <h3>Emergency Contacts</h3>
+              <p>24/7 campus &amp; national helplines</p>
+            </div>
           </div>
+          <button class="btn btn-sm btn-primary admin-only hidden" id="addEmergencyBtn" type="button">+ Add</button>
         </div>
         <div id="emergencyList"></div>
       </section>
 
       <section class="panel" id="administration">
-        <div class="panel-title">
-          <div class="panel-icon">🏢</div>
-          <div>
-            <h3>Administration</h3>
-            <p>Campus offices &amp; student services</p>
+        <div class="panel-header">
+          <div class="panel-title">
+            <div class="panel-icon">🏢</div>
+            <div>
+              <h3>Administration</h3>
+              <p>Campus offices, timings &amp; student services</p>
+            </div>
           </div>
+          <button class="btn btn-sm btn-primary admin-only hidden" id="addAdminOfficeBtn" type="button">+ Add</button>
         </div>
         <div id="adminContactsList"></div>
       </section>

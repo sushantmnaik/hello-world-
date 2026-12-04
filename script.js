@@ -21,13 +21,25 @@ const state = {
   departments: [],
   faculty: [],
   updates: [],
-  clubs: [],
-  contacts: [],
-  resources: [],
+  clubs: (PortalDB.DEFAULT_CLUBS || []).map((c, idx) => ({
+    id: idx + 1,
+    name: c[0],
+    category: c[1],
+    icon: c[2],
+    description: c[3],
+    coordinator: c[4],
+    meeting_schedule: c[5],
+    venue: c[6],
+    member_count: 0,
+    is_member: false
+  })),
+  contacts: PortalDB.DEFAULT_CONTACTS || [],
+  resources: PortalDB.DEFAULT_RESOURCES || [],
   tasks: [],
   guideProgress: [],
   slots: [],
   updateFilter: "ALL",
+  clubFilter: "ALL",
   dayFilter: "ALL",
   adminModeType: null
 };
@@ -144,6 +156,11 @@ async function loadPortal() {
   const banner = document.getElementById("tursoSetupBanner");
   badge.classList.remove("warn");
   badge.textContent = "● Connecting Turso...";
+
+  // Always render offline-ready student essentials immediately (Clubs, Emergency Contacts, Administration, Resources)
+  renderClubs();
+  renderContactsAndResources();
+  renderGuideSteps();
 
   try {
     const boot = await PortalDB.getBootstrap();
@@ -462,16 +479,31 @@ function renderFaculty() {
 
 function renderClubs() {
   const grid = document.getElementById("clubsGrid");
-  grid.innerHTML = state.clubs
+  const isAdmin = state.user && state.user.role === "admin";
+  const items = state.clubFilter === "JOINED"
+    ? state.clubs.filter((c) => c.is_member)
+    : state.clubs;
+
+  if (!items.length) {
+    grid.innerHTML = `<p style="color:var(--muted)">${
+      state.clubFilter === "JOINED"
+        ? "You haven't joined any clubs yet. Switch to All Clubs to join a community!"
+        : "No clubs or communities available yet."
+    }</p>`;
+    return;
+  }
+
+  grid.innerHTML = items
     .map(
       (c) => `
       <article class="club-card">
         <div style="display:flex;align-items:center;gap:10px">
           <span style="font-size:26px">${escapeHtml(c.icon)}</span>
-          <div>
+          <div style="min-width:0;flex:1">
             <h4>${escapeHtml(c.name)}</h4>
             <small>${escapeHtml(c.category)}</small>
           </div>
+          ${isAdmin ? `<button class="delete-mini" data-del-club="${c.id}" type="button" title="Delete club">✕</button>` : ""}
         </div>
         <p>${escapeHtml(c.description)}</p>
         <p><strong>Schedule:</strong> ${escapeHtml(c.meeting_schedule)} · ${escapeHtml(c.venue)}</p>
@@ -493,17 +525,35 @@ function renderClubs() {
         openModal("authModal");
         return;
       }
-      const id = btn.getAttribute("data-toggle-club");
-      const res = await PortalDB.toggleClub(id);
-      const club = state.clubs.find((c) => c.id === Number(id));
-      if (club) {
-        club.is_member = res.is_member;
-        club.member_count = res.member_count;
+      try {
+        const id = btn.getAttribute("data-toggle-club");
+        const res = await PortalDB.toggleClub(id);
+        const club = state.clubs.find((c) => c.id === Number(id));
+        if (club) {
+          club.is_member = res.is_member;
+          club.member_count = res.member_count;
+        }
+        renderClubs();
+        showToast(res.is_member ? `Joined ${club?.name || "club"}!` : `Left ${club?.name || "club"}.`, "success");
+      } catch (err) {
+        showToast(err.message, "error");
       }
-      renderClubs();
-      showToast(res.is_member ? `Joined ${club?.name || "club"}!` : `Left ${club?.name || "club"}.`, "success");
     });
   });
+
+  if (isAdmin) {
+    grid.querySelectorAll("[data-del-club]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        try {
+          await PortalDB.deleteClub(btn.getAttribute("data-del-club"));
+          showToast("Club removed.", "success");
+          await loadPortal();
+        } catch (err) {
+          showToast(err.message, "error");
+        }
+      });
+    });
+  }
 }
 
 function renderTasks() {
@@ -599,36 +649,61 @@ function renderContactsAndResources() {
   const emergencyEl = document.getElementById("emergencyList");
   const adminEl = document.getElementById("adminContactsList");
   const resourcesEl = document.getElementById("resourcesList");
+  const isAdmin = state.user && state.user.role === "admin";
 
   const emergency = state.contacts.filter((c) => c.group_type === "emergency");
   const admin = state.contacts.filter((c) => c.group_type === "administration");
 
-  emergencyEl.innerHTML = emergency
-    .map(
-      (c) => `
+  emergencyEl.innerHTML = emergency.length
+    ? emergency
+        .map(
+          (c) => `
       <div class="contact-row">
-        <div>
+        <div style="min-width:0">
           <h4>${escapeHtml(c.icon)} ${escapeHtml(c.title)}</h4>
-          <p>${escapeHtml(c.subtitle)}${c.location ? ` · ${escapeHtml(c.location)}` : ""}</p>
+          <p>${escapeHtml([c.subtitle, c.location].filter(Boolean).join(" · "))}</p>
         </div>
-        <a class="call-chip" href="tel:${escapeHtml(c.phone.replace(/\s+/g, ""))}">${escapeHtml(c.phone)}</a>
+        <div class="contact-actions">
+          <a class="call-chip emergency" href="tel:${escapeHtml(c.phone.replace(/\s+/g, ""))}">${escapeHtml(c.phone)}</a>
+          ${isAdmin && c.id ? `<button class="delete-mini" data-del-contact="${c.id}" type="button" title="Delete contact">✕</button>` : ""}
+        </div>
       </div>`
-    )
-    .join("");
+        )
+        .join("")
+    : `<p style="color:var(--muted);font-size:13px">No emergency contacts added yet.</p>`;
 
-  adminEl.innerHTML = admin
-    .map(
-      (c) => `
+  adminEl.innerHTML = admin.length
+    ? admin
+        .map(
+          (c) => `
       <div class="contact-row">
-        <div>
+        <div style="min-width:0">
           <h4>${escapeHtml(c.icon)} ${escapeHtml(c.title)}</h4>
-          <p>${escapeHtml(c.subtitle)} · ${escapeHtml(c.location)}</p>
-          <p>${escapeHtml(c.email)}</p>
+          <p>${escapeHtml([c.subtitle, c.location].filter(Boolean).join(" · "))}</p>
+          ${c.email ? `<p><a href="mailto:${escapeHtml(c.email)}" style="color:var(--primary)">${escapeHtml(c.email)}</a></p>` : ""}
         </div>
-        <a class="call-chip" href="tel:${escapeHtml(c.phone.replace(/\s+/g, ""))}">Call</a>
+        <div class="contact-actions">
+          <a class="call-chip" href="tel:${escapeHtml(c.phone.replace(/\s+/g, ""))}">${escapeHtml(c.phone)}</a>
+          ${isAdmin && c.id ? `<button class="delete-mini" data-del-contact="${c.id}" type="button" title="Delete office">✕</button>` : ""}
+        </div>
       </div>`
-    )
-    .join("");
+        )
+        .join("")
+    : `<p style="color:var(--muted);font-size:13px">No administration offices added yet.</p>`;
+
+  if (isAdmin) {
+    document.querySelectorAll("[data-del-contact]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        try {
+          await PortalDB.deleteContact(btn.getAttribute("data-del-contact"));
+          showToast("Contact removed.", "success");
+          await loadPortal();
+        } catch (err) {
+          showToast(err.message, "error");
+        }
+      });
+    });
+  }
 
   resourcesEl.innerHTML = state.resources
     .map(
@@ -990,15 +1065,52 @@ function openAdminModal(type) {
         <div class="field"><label>Faculty</label><select name="faculty_id">${facOpts}</select></div>
       </div>
       <button class="btn btn-primary btn-full" type="submit">Save Timetable Slot</button>`;
+  } else if (type === "club") {
+    titleEl.textContent = "🤝 Create Club / Student Community";
+    form.innerHTML = `
+      <div class="form-grid">
+        <div class="field"><label>Club / Community Name</label><input name="name" placeholder="e.g. Open Source Guild" required></div>
+        <div class="field"><label>Icon Emoji</label><input name="icon" value="🚀" required></div>
+        <div class="field"><label>Category</label><input name="category" placeholder="Technology / Arts / Sports" required></div>
+        <div class="field"><label>Coordinator</label><input name="coordinator" placeholder="Prof. / Student Lead" required></div>
+        <div class="field"><label>Meeting Schedule</label><input name="meeting_schedule" placeholder="Fridays · 4:00 PM" required></div>
+        <div class="field"><label>Venue</label><input name="venue" placeholder="Auditorium / Lab 2" required></div>
+        <div class="field field-full"><label>Description</label><textarea name="description" rows="2" placeholder="What members will learn and build..." required></textarea></div>
+      </div>
+      <button class="btn btn-primary btn-full" type="submit">Create Club / Community</button>`;
+  } else if (type === "emergency" || type === "administration") {
+    const isAdminOffice = type === "administration";
+    titleEl.textContent = isAdminOffice ? "🏢 Add Administration Office" : "🚨 Add Emergency Contact";
+    form.innerHTML = `
+      <div class="form-grid">
+        <div class="field"><label>${isAdminOffice ? "Office Name" : "Helpline Title"}</label><input name="title" placeholder="${isAdminOffice ? "Placement Cell" : "Fire Station"}" required></div>
+        <div class="field"><label>Icon Emoji</label><input name="icon" value="${isAdminOffice ? "🏢" : "🚨"}" required></div>
+        <div class="field field-full"><label>Services / Details</label><input name="subtitle" placeholder="${isAdminOffice ? "Internships & campus drives (9 AM - 4 PM)" : "24/7 emergency response"}" required></div>
+        <div class="field"><label>Phone Number</label><input name="phone" placeholder="${isAdminOffice ? "+91 80 2843 7150" : "112"}" required></div>
+        <div class="field"><label>Location</label><input name="location" placeholder="${isAdminOffice ? "Admin Block · 2nd Floor" : "Main Gate"}"></div>
+        <div class="field field-full"><label>Email (Optional)</label><input name="email" type="email" placeholder="office@rrce.edu.in"></div>
+      </div>
+      <button class="btn btn-primary btn-full" type="submit">Save Contact</button>`;
   }
 
   openModal("adminModal");
 }
 
+document.getElementById("clubFilters").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-club-filter]");
+  if (!btn) return;
+  state.clubFilter = btn.getAttribute("data-club-filter");
+  document.querySelectorAll("#clubFilters .pill").forEach((p) => p.classList.toggle("active", p === btn));
+  renderClubs();
+});
+
 document.getElementById("addUpdateBtn").addEventListener("click", () => openAdminModal("update"));
 document.getElementById("addDeptBtn").addEventListener("click", () => openAdminModal("department"));
 document.getElementById("addFacultyBtn").addEventListener("click", () => openAdminModal("faculty"));
 document.getElementById("addSlotBtn").addEventListener("click", () => openAdminModal("slot"));
+document.getElementById("addClubBtn").addEventListener("click", () => openAdminModal("club"));
+document.getElementById("addEmergencyBtn").addEventListener("click", () => openAdminModal("emergency"));
+document.getElementById("addAdminOfficeBtn").addEventListener("click", () => openAdminModal("administration"));
 
 document.getElementById("adminForm").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -1026,6 +1138,10 @@ document.getElementById("adminForm").addEventListener("submit", async (e) => {
         time_slot: timeSlot,
         faculty_id: payload.faculty_id ? Number(payload.faculty_id) : null
       });
+    } else if (state.adminModeType === "club") {
+      await PortalDB.createClub(payload);
+    } else if (state.adminModeType === "emergency" || state.adminModeType === "administration") {
+      await PortalDB.createContact({ ...payload, group_type: state.adminModeType });
     }
     closeModal("adminModal");
     await loadPortal();

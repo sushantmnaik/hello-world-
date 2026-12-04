@@ -365,13 +365,90 @@
     return diff === 0;
   }
 
+  const DEFAULT_CLUBS = [
+    ["Coding Club", "Programming & Algorithms", "💻", "Weekly competitive programming, web dev sprints, and hackathons.", "Prof. Niharika Joshi", "Fridays · 3:30 PM", "CSE Seminar Hall"],
+    ["Robotics & IoT Club", "Hardware & Innovation", "🤖", "Build autonomous bots, drones, and smart IoT prototypes.", "Dr. Sneha Deshmukh", "Wednesdays · 4:00 PM", "Block B Maker Lab"],
+    ["Cultural Club", "Music, Dance & Drama", "🎵", "Campus cultural fests, theatre workshops, and music jam sessions.", "Prof. Divya Krishnan", "Thursdays · 4:00 PM", "Open Amphitheatre"],
+    ["Sports Club", "Athletics & Team Sports", "🏆", "Cricket, badminton, basketball, chess, and inter-college tournaments.", "Mr. Harish Kumar", "Daily · 4:30 PM", "Campus Sports Complex"],
+    ["AI & Data Science Guild", "Machine Learning", "🧠", "Study groups on Python, ML Kaggle challenges, and research papers.", "Dr. Rajesh Kulkarni", "Tuesdays · 3:45 PM", "Block B · B-302"],
+    ["Photography & Media Club", "Creative Arts", "📷", "Campus storytelling, event photography, and video editing.", "Prof. Lakshmi Shetty", "Saturdays · 11:00 AM", "Media Studio"]
+  ];
+
+  const DEFAULT_CONTACTS = [
+    { group_type: "emergency", title: "National Emergency (All-in-One)", subtitle: "24/7 Police, Fire & Ambulance Dispatch", phone: "112", email: "", location: "Pan-India Toll-Free", icon: "🚨" },
+    { group_type: "emergency", title: "Medical Ambulance", subtitle: "24/7 Emergency Medical Transport", phone: "108", email: "", location: "Emergency EMS", icon: "🚑" },
+    { group_type: "emergency", title: "Police Helpline", subtitle: "Immediate law enforcement assistance", phone: "100", email: "", location: "Kumbalgodu Police Station", icon: "🚓" },
+    { group_type: "emergency", title: "Fire & Rescue", subtitle: "Fire safety & emergency rescue", phone: "101", email: "", location: "Fire & Emergency Services", icon: "🚒" },
+    { group_type: "emergency", title: "Women's Safety Helpline", subtitle: "24/7 women safety & support", phone: "1091", email: "", location: "National Helpline", icon: "🟣" },
+    { group_type: "emergency", title: "Anti-Ragging Helpline", subtitle: "Confidential 24/7 UGC student safety", phone: "1800-180-5522", email: "helpline@antiragging.in", location: "Dean Student Welfare", icon: "🆘" },
+    { group_type: "emergency", title: "Cyber Crime Helpline", subtitle: "Report online fraud & cyber incidents", phone: "1930", email: "", location: "National Cyber Portal", icon: "🛡️" },
+    { group_type: "emergency", title: "Campus Health Centre", subtitle: "First aid, resident nurse & doctor on duty", phone: "+91 80 2843 7190", email: "health@rrce.edu.in", location: "Ground Floor · Medical Wing", icon: "🏥" },
+    { group_type: "emergency", title: "Campus Security Control Room", subtitle: "24/7 Main Gate & Hostel Security", phone: "+91 80 2843 7111", email: "security@rrce.edu.in", location: "Main Gate Security Cabin", icon: "👮" },
+    { group_type: "emergency", title: "Hostel Chief Warden", subtitle: "After-hours hostel & student care", phone: "+91 98450 77889", email: "warden@rrce.edu.in", location: "Hostel Block Office", icon: "🏠" },
+    { group_type: "administration", title: "Principal's Office", subtitle: "Academic governance & approvals (9:00 AM - 4:30 PM)", phone: "+91 80 2843 7124", email: "principal@rrce.edu.in", location: "Admin Block · 1st Floor", icon: "🏛️" },
+    { group_type: "administration", title: "Admissions & ID Card Office", subtitle: "Admissions, student IDs & bonafide certificates", phone: "+91 80 2843 7125", email: "admissions@rrce.edu.in", location: "Admin Block · Counter 1", icon: "📝" },
+    { group_type: "administration", title: "Examination Cell", subtitle: "Exam timetables, hall tickets, revaluation & results", phone: "+91 80 2843 7128", email: "examcell@rrce.edu.in", location: "Admin Block · 2nd Floor", icon: "📋" },
+    { group_type: "administration", title: "Student Support & Scholarships", subtitle: "Mentoring, counseling & scholarship desk", phone: "+91 80 2843 7132", email: "support@rrce.edu.in", location: "Block A · Room A-102", icon: "💬" },
+    { group_type: "administration", title: "Accounts & Fee Counter", subtitle: "Tuition receipts, challans & fee verification", phone: "+91 80 2843 7135", email: "accounts@rrce.edu.in", location: "Admin Block · Ground Floor", icon: "💳" },
+    { group_type: "administration", title: "Central Library Desk", subtitle: "Smart ID activation, book lending & digital library", phone: "+91 80 2843 7140", email: "library@rrce.edu.in", location: "Library Block · Counter 2", icon: "📚" }
+  ];
+
+  const DEFAULT_RESOURCES = [
+    { title: "NPTEL Engineering Courses", description: "IIT & IISc video lectures and notes for 1st-year engineering", url: "https://nptel.ac.in/", category: "Courses", icon: "📖" },
+    { title: "Learn C Interactive", description: "Practice C syntax, pointers, and loops right in your browser", url: "https://www.learn-c.org/", category: "Programming", icon: "💻" },
+    { title: "SWAYAM Portal", description: "Government of India online courses and credit transfers", url: "https://swayam.gov.in/", category: "Courses", icon: "🎓" },
+    { title: "GeeksforGeeks DSA", description: "Step-by-step C, Python, and Data Structures tutorials", url: "https://www.geeksforgeeks.org/", category: "Programming", icon: "🧩" },
+    { title: "MIT OpenCourseWare", description: "Calculus, Linear Algebra, and Physics reference lectures", url: "https://ocw.mit.edu/", category: "Reference", icon: "🌐" }
+  ];
+
   async function ensureSchemaAndSeed() {
     if (schemaReadyPromise) return schemaReadyPromise;
     schemaReadyPromise = (async () => {
       await pipeline(SCHEMA_STATEMENTS);
-      const countRow = await queryOne("SELECT COUNT(*) AS count FROM departments");
-      if (countRow && countRow.count > 0) return;
-      await seedInitialData();
+      const counts = await pipeline([
+        { sql: "SELECT COUNT(*) AS count FROM departments", args: [] },
+        { sql: "SELECT COUNT(*) AS count FROM contacts", args: [] },
+        { sql: "SELECT COUNT(*) AS count FROM clubs", args: [] },
+        { sql: "SELECT COUNT(*) AS count FROM resources", args: [] }
+      ]);
+      const deptCount = counts[0].rows[0]?.count || 0;
+      const contactCount = counts[1].rows[0]?.count || 0;
+      const clubCount = counts[2].rows[0]?.count || 0;
+      const resourceCount = counts[3].rows[0]?.count || 0;
+
+      if (deptCount === 0) {
+        await seedInitialData();
+        return;
+      }
+
+      const backfill = [];
+      if (clubCount === 0) {
+        for (const c of DEFAULT_CLUBS) {
+          backfill.push({
+            sql: `INSERT OR IGNORE INTO clubs (name, category, icon, description, coordinator, meeting_schedule, venue) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+            args: c
+          });
+        }
+      }
+      if (contactCount === 0) {
+        for (const c of DEFAULT_CONTACTS) {
+          backfill.push({
+            sql: `INSERT INTO contacts (group_type, title, subtitle, phone, email, location, icon) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+            args: [c.group_type, c.title, c.subtitle, c.phone, c.email, c.location, c.icon]
+          });
+        }
+      }
+      if (resourceCount === 0) {
+        for (const r of DEFAULT_RESOURCES) {
+          backfill.push({
+            sql: `INSERT INTO resources (title, description, url, category, icon) VALUES (?, ?, ?, ?, ?)`,
+            args: [r.title, r.description, r.url, r.category, r.icon]
+          });
+        }
+      }
+      if (backfill.length > 0) {
+        await pipeline(backfill);
+      }
     })().catch((err) => {
       schemaReadyPromise = null;
       throw err;
@@ -543,30 +620,10 @@
         sql: `INSERT INTO updates (category, title, content, department_id, is_pinned, published_by) VALUES (?, ?, ?, ?, ?, ?)`,
         args: ["Exams", "Internal Assessment I Schedule Notice", "First internal assessment starts in Week 6. Syllabus covers Modules 1 and 2 across all core subjects.", null, 0, "Examination Cell"]
       },
-      {
+      ...DEFAULT_CLUBS.map((c) => ({
         sql: `INSERT OR IGNORE INTO clubs (name, category, icon, description, coordinator, meeting_schedule, venue) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        args: ["Coding Club", "Programming & Algorithms", "💻", "Weekly competitive programming, web dev sprints, and hackathons.", "Prof. Niharika Joshi", "Fridays · 3:30 PM", "CSE Seminar Hall"]
-      },
-      {
-        sql: `INSERT OR IGNORE INTO clubs (name, category, icon, description, coordinator, meeting_schedule, venue) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        args: ["Robotics & IoT Club", "Hardware & Innovation", "🤖", "Build autonomous bots, drones, and smart IoT prototypes.", "Dr. Sneha Deshmukh", "Wednesdays · 4:00 PM", "Block B Maker Lab"]
-      },
-      {
-        sql: `INSERT OR IGNORE INTO clubs (name, category, icon, description, coordinator, meeting_schedule, venue) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        args: ["Cultural Club", "Music, Dance & Drama", "🎵", "Campus cultural fests, theatre workshops, and music jam sessions.", "Prof. Divya Krishnan", "Thursdays · 4:00 PM", "Open Amphitheatre"]
-      },
-      {
-        sql: `INSERT OR IGNORE INTO clubs (name, category, icon, description, coordinator, meeting_schedule, venue) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        args: ["Sports Club", "Athletics & Team Sports", "🏆", "Cricket, badminton, basketball, chess, and inter-college tournaments.", "Mr. Harish Kumar", "Daily · 4:30 PM", "Campus Sports Complex"]
-      },
-      {
-        sql: `INSERT OR IGNORE INTO clubs (name, category, icon, description, coordinator, meeting_schedule, venue) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        args: ["AI & Data Science Guild", "Machine Learning", "🧠", "Study groups on Python, ML Kaggle challenges, and research papers.", "Dr. Rajesh Kulkarni", "Tuesdays · 3:45 PM", "Block B · B-302"]
-      },
-      {
-        sql: `INSERT OR IGNORE INTO clubs (name, category, icon, description, coordinator, meeting_schedule, venue) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        args: ["Photography & Media Club", "Creative Arts", "📷", "Campus storytelling, event photography, and video editing.", "Prof. Lakshmi Shetty", "Saturdays · 11:00 AM", "Media Studio"]
-      }
+        args: c
+      }))
     ]);
 
     const clubs = await queryAll("SELECT id, name FROM clubs");
@@ -583,20 +640,14 @@
       { sql: `INSERT OR IGNORE INTO guide_progress (student_id, step_no, completed) VALUES (?, ?, ?)`, args: [demoStudentId, 3, 0] },
       { sql: `INSERT OR IGNORE INTO guide_progress (student_id, step_no, completed) VALUES (?, ?, ?)`, args: [demoStudentId, 4, 0] },
       { sql: `INSERT OR IGNORE INTO guide_progress (student_id, step_no, completed) VALUES (?, ?, ?)`, args: [demoStudentId, 5, 0] },
-      { sql: `INSERT INTO contacts (group_type, title, subtitle, phone, email, location, icon) VALUES (?, ?, ?, ?, ?, ?, ?)`, args: ["emergency", "Ambulance & Medical Emergency", "24/7 National Emergency Response", "112", "", "Campus Gate & City EMS", "🚑"] },
-      { sql: `INSERT INTO contacts (group_type, title, subtitle, phone, email, location, icon) VALUES (?, ?, ?, ?, ?, ?, ?)`, args: ["emergency", "Police Helpline", "Immediate law enforcement assistance", "112", "", "Kumbalgodu Police Station", "🚓"] },
-      { sql: `INSERT INTO contacts (group_type, title, subtitle, phone, email, location, icon) VALUES (?, ?, ?, ?, ?, ?, ?)`, args: ["emergency", "Campus Health Centre", "First aid, nurse & doctor on duty", "+91 80 2843 7190", "health@rrce.edu.in", "Ground Floor · Medical Wing", "🏥"] },
-      { sql: `INSERT INTO contacts (group_type, title, subtitle, phone, email, location, icon) VALUES (?, ?, ?, ?, ?, ?, ?)`, args: ["emergency", "Campus Security Desk", "24/7 Main Gate & Hostel Security", "+91 80 2843 7111", "security@rrce.edu.in", "Main Gate Security Cabin", "🛡️"] },
-      { sql: `INSERT INTO contacts (group_type, title, subtitle, phone, email, location, icon) VALUES (?, ?, ?, ?, ?, ?, ?)`, args: ["emergency", "Anti-Ragging & Student Safety", "Confidential 24/7 student helpline", "1800-180-5522", "antiragging@rrce.edu.in", "Dean Student Welfare", "🆘"] },
-      { sql: `INSERT INTO contacts (group_type, title, subtitle, phone, email, location, icon) VALUES (?, ?, ?, ?, ?, ?, ?)`, args: ["administration", "Principal's Office", "Academic leadership & governance", "+91 80 2843 7124", "principal@rrce.edu.in", "Admin Block · 1st Floor", "🏛️"] },
-      { sql: `INSERT INTO contacts (group_type, title, subtitle, phone, email, location, icon) VALUES (?, ?, ?, ?, ?, ?, ?)`, args: ["administration", "Admission Office", "Admissions, ID cards & bonafide certificates", "+91 80 2843 7125", "admissions@rrce.edu.in", "Admin Block · Counter 1", "📝"] },
-      { sql: `INSERT INTO contacts (group_type, title, subtitle, phone, email, location, icon) VALUES (?, ?, ?, ?, ?, ?, ?)`, args: ["administration", "Examination Cell", "Exam timetables, hall tickets & results", "+91 80 2843 7128", "examcell@rrce.edu.in", "Admin Block · 2nd Floor", "📋"] },
-      { sql: `INSERT INTO contacts (group_type, title, subtitle, phone, email, location, icon) VALUES (?, ?, ?, ?, ?, ?, ?)`, args: ["administration", "Student Support & Scholarships", "Counseling, mentoring & scholarship desk", "+91 80 2843 7132", "support@rrce.edu.in", "Block A · Room A-102", "💬"] },
-      { sql: `INSERT INTO resources (title, description, url, category, icon) VALUES (?, ?, ?, ?, ?)`, args: ["NPTEL Engineering Courses", "IIT & IISc video lectures and notes for 1st-year engineering", "https://nptel.ac.in/", "Courses", "📖"] },
-      { sql: `INSERT INTO resources (title, description, url, category, icon) VALUES (?, ?, ?, ?, ?)`, args: ["Learn C Interactive", "Practice C syntax, pointers, and loops right in your browser", "https://www.learn-c.org/", "Programming", "💻"] },
-      { sql: `INSERT INTO resources (title, description, url, category, icon) VALUES (?, ?, ?, ?, ?)`, args: ["SWAYAM Portal", "Government of India online courses and credit transfers", "https://swayam.gov.in/", "Courses", "🎓"] },
-      { sql: `INSERT INTO resources (title, description, url, category, icon) VALUES (?, ?, ?, ?, ?)`, args: ["GeeksforGeeks DSA", "Step-by-step C, Python, and Data Structures tutorials", "https://www.geeksforgeeks.org/", "Programming", "🧩"] },
-      { sql: `INSERT INTO resources (title, description, url, category, icon) VALUES (?, ?, ?, ?, ?)`, args: ["MIT OpenCourseWare", "Calculus, Linear Algebra, and Physics reference lectures", "https://ocw.mit.edu/", "Reference", "🌐"] }
+      ...DEFAULT_CONTACTS.map((c) => ({
+        sql: `INSERT INTO contacts (group_type, title, subtitle, phone, email, location, icon) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        args: [c.group_type, c.title, c.subtitle, c.phone, c.email, c.location, c.icon]
+      })),
+      ...DEFAULT_RESOURCES.map((r) => ({
+        sql: `INSERT INTO resources (title, description, url, category, icon) VALUES (?, ?, ?, ?, ?)`,
+        args: [r.title, r.description, r.url, r.category, r.icon]
+      }))
     ]);
   }
 
@@ -945,6 +996,65 @@
     await execWrite("DELETE FROM updates WHERE id = ?", [Number(id)]);
   }
 
+  async function createClub(payload) {
+    await requireAdmin();
+    const name = String(payload.name || "").trim();
+    const category = String(payload.category || "").trim();
+    const icon = String(payload.icon || "🤝").trim();
+    const description = String(payload.description || "").trim();
+    const coordinator = String(payload.coordinator || "").trim();
+    const meetingSchedule = String(payload.meeting_schedule || "").trim();
+    const venue = String(payload.venue || "").trim();
+
+    if (!name || !category || !description || !coordinator || !meetingSchedule || !venue) {
+      throw new Error("All club and community fields are required.");
+    }
+
+    const exists = await queryOne("SELECT id FROM clubs WHERE LOWER(name) = ?", [name.toLowerCase()]);
+    if (exists) {
+      throw new Error("A club or community with this name already exists.");
+    }
+
+    const res = await execWrite(
+      `INSERT INTO clubs (name, category, icon, description, coordinator, meeting_schedule, venue)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [name, category, icon, description, coordinator, meetingSchedule, venue]
+    );
+    return queryOne("SELECT *, 0 AS member_count, 0 AS is_member FROM clubs WHERE id = ?", [res.lastInsertRowid]);
+  }
+
+  async function deleteClub(id) {
+    await requireAdmin();
+    await execWrite("DELETE FROM clubs WHERE id = ?", [Number(id)]);
+  }
+
+  async function createContact(payload) {
+    await requireAdmin();
+    const groupType = payload.group_type === "administration" ? "administration" : "emergency";
+    const title = String(payload.title || "").trim();
+    const subtitle = String(payload.subtitle || "").trim();
+    const phone = String(payload.phone || "").trim();
+    const email = String(payload.email || "").trim().toLowerCase();
+    const location = String(payload.location || "").trim();
+    const icon = String(payload.icon || (groupType === "emergency" ? "🚨" : "🏢")).trim();
+
+    if (!title || !subtitle || !phone) {
+      throw new Error("Title, description, and phone number are required.");
+    }
+
+    const res = await execWrite(
+      `INSERT INTO contacts (group_type, title, subtitle, phone, email, location, icon)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [groupType, title, subtitle, phone, email, location, icon]
+    );
+    return queryOne("SELECT * FROM contacts WHERE id = ?", [res.lastInsertRowid]);
+  }
+
+  async function deleteContact(id) {
+    await requireAdmin();
+    await execWrite("DELETE FROM contacts WHERE id = ?", [Number(id)]);
+  }
+
   async function toggleClub(clubId) {
     const user = await requireUser();
     const id = Number(clubId);
@@ -1028,6 +1138,9 @@
 
   return {
     DEFAULT_LIBSQL_URL,
+    DEFAULT_CONTACTS,
+    DEFAULT_RESOURCES,
+    DEFAULT_CLUBS,
     toHttpPipelineUrl,
     encodeArg,
     decodeCell,
@@ -1053,6 +1166,10 @@
     deleteFaculty,
     createUpdate,
     deleteUpdate,
+    createClub,
+    deleteClub,
+    createContact,
+    deleteContact,
     toggleClub,
     createTask,
     updateTask,
