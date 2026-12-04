@@ -2,7 +2,7 @@ const GUIDE_STEPS = [
   { step: 1, title: "Understand Your Campus", desc: "Locate your department block, classrooms, labs, and Central Library." },
   { step: 2, title: "Check Your Timetable & Syllabus", desc: "Verify your Section A/B/C classes and core subject codes." },
   { step: 3, title: "Start Coding Foundations", desc: "Practice C / Python basics and complete Week 1 lab exercises." },
-  { step: 4, title: "Organize Your Study Planner", desc: "Track assignments and internal assessment dates early." },
+  { step: 4, title: "Manage Your Time", desc: "Revise lessons regularly and track internal assessment dates early." },
   { step: 5, title: "Join a Campus Club", desc: "Connect with Coding, Robotics, Cultural, or Sports communities." }
 ];
 
@@ -35,7 +35,6 @@ const state = {
   })),
   contacts: PortalDB.DEFAULT_CONTACTS || [],
   resources: PortalDB.DEFAULT_RESOURCES || [],
-  tasks: [],
   guideProgress: [],
   slots: [],
   updateFilter: "ALL",
@@ -171,7 +170,6 @@ async function loadPortal() {
     state.clubs = boot.clubs;
     state.contacts = boot.contacts;
     state.resources = boot.resources;
-    state.tasks = boot.tasks;
     state.guideProgress = boot.guideProgress;
 
     document.getElementById("statDepts").textContent = boot.counts.departments;
@@ -188,7 +186,6 @@ async function loadPortal() {
     renderFaculty();
     renderClubs();
     renderContactsAndResources();
-    renderTasks();
     renderGuideSteps();
 
     if (state.user) {
@@ -556,59 +553,6 @@ function renderClubs() {
   }
 }
 
-function renderTasks() {
-  const list = document.getElementById("tasksList");
-  const badge = document.getElementById("taskCountBadge");
-  if (!state.user) {
-    badge.textContent = "Sign in to save";
-    list.innerHTML = `<p style="color:var(--muted);font-size:13px">Sign in to add and track your personal assignments in Turso.</p>`;
-    return;
-  }
-
-  const pending = state.tasks.filter((t) => !t.is_completed).length;
-  badge.textContent = `${pending} pending`;
-
-  if (!state.tasks.length) {
-    list.innerHTML = `<p style="color:var(--muted);font-size:13px">No study tasks yet. Add your first assignment above!</p>`;
-    return;
-  }
-
-  list.innerHTML = state.tasks
-    .map(
-      (t) => `
-      <div class="task-item ${t.is_completed ? "done" : ""}">
-        <input type="checkbox" data-toggle-task="${t.id}" ${t.is_completed ? "checked" : ""} aria-label="Mark task complete">
-        <div style="min-width:0">
-          <div class="task-title">${escapeHtml(t.title)}</div>
-          <div class="task-meta">${escapeHtml(t.subject)}${t.due_date ? ` · Due ${escapeHtml(t.due_date)}` : ""}</div>
-        </div>
-        <span class="priority-badge priority-${escapeHtml(t.priority)}">${escapeHtml(t.priority)}</span>
-        <button class="delete-mini" data-del-task="${t.id}" type="button" title="Delete task">✕</button>
-      </div>`
-    )
-    .join("");
-
-  list.querySelectorAll("[data-toggle-task]").forEach((cb) => {
-    cb.addEventListener("change", async () => {
-      const id = cb.getAttribute("data-toggle-task");
-      const updated = await PortalDB.updateTask(id, { is_completed: cb.checked });
-      const idx = state.tasks.findIndex((t) => t.id === Number(id));
-      if (idx !== -1) state.tasks[idx] = updated;
-      renderTasks();
-    });
-  });
-
-  list.querySelectorAll("[data-del-task]").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      const id = btn.getAttribute("data-del-task");
-      await PortalDB.deleteTask(id);
-      state.tasks = state.tasks.filter((t) => t.id !== Number(id));
-      renderTasks();
-      showToast("Task deleted.", "success");
-    });
-  });
-}
-
 function renderGuideSteps() {
   const list = document.getElementById("guideStepsList");
   const progressMap = new Map(state.guideProgress.map((g) => [g.step_no, Boolean(g.completed)]));
@@ -891,7 +835,7 @@ document.getElementById("logoutBtn").addEventListener("click", async () => {
   showToast("Signed out.");
 });
 
-/* Filters & Planner */
+/* Filters */
 document.getElementById("loadTimetableBtn").addEventListener("click", () =>
   loadTimetable().catch((e) => showToast(e.message, "error"))
 );
@@ -918,29 +862,6 @@ document.getElementById("updateFilters").addEventListener("click", (e) => {
 });
 
 document.getElementById("facultyDeptFilter").addEventListener("change", renderFaculty);
-
-document.getElementById("taskForm").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  if (!state.user) {
-    showToast("Sign in first to save study tasks.", "error");
-    openModal("authModal");
-    return;
-  }
-  try {
-    const task = await PortalDB.createTask({
-      title: document.getElementById("taskTitle").value,
-      subject: document.getElementById("taskSubject").value || "General",
-      due_date: document.getElementById("taskDue").value,
-      priority: document.getElementById("taskPriority").value
-    });
-    state.tasks.unshift(task);
-    e.target.reset();
-    renderTasks();
-    showToast("Task added to study planner!", "success");
-  } catch (err) {
-    showToast(err.message, "error");
-  }
-});
 
 document.getElementById("refreshStudentsBtn").addEventListener("click", () =>
   loadStudentsTable().catch((e) => showToast(e.message, "error"))

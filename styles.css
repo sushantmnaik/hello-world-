@@ -949,71 +949,6 @@ th {
   color: var(--muted);
 }
 
-/* Study Planner */
-.task-form {
-  display: grid;
-  grid-template-columns: 1.5fr 1fr auto auto auto;
-  gap: 8px;
-  margin-bottom: 14px;
-}
-
-.task-form input,
-.task-form select {
-  padding: 8px 10px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--surface-alt);
-  font-size: 12.5px;
-  min-width: 0;
-}
-
-.tasks-list {
-  display: grid;
-  gap: 8px;
-  max-height: 320px;
-  overflow-y: auto;
-}
-
-.task-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--surface-alt);
-  border: 1px solid var(--border);
-}
-
-.task-item.done {
-  opacity: 0.65;
-}
-
-.task-item.done .task-title {
-  text-decoration: line-through;
-}
-
-.task-title {
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.task-meta {
-  font-size: 11px;
-  color: var(--muted);
-}
-
-.priority-badge {
-  margin-left: auto;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 10.5px;
-  font-weight: 700;
-}
-
-.priority-High { background: var(--danger-bg); color: var(--danger); }
-.priority-Medium { background: var(--warn-bg); color: var(--warn); }
-.priority-Low { background: var(--success-bg); color: var(--success); }
-
 .delete-mini {
   border: 0;
   background: transparent;
@@ -1379,8 +1314,7 @@ footer {
   }
 
   .quick-grid,
-  .form-grid,
-  .task-form {
+  .form-grid {
     grid-template-columns: 1fr;
   }
 

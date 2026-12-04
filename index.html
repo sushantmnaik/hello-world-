@@ -24,7 +24,6 @@
       <a class="nav-link" href="#profile"><span aria-hidden="true">👤</span>Student Profile</a>
       <a class="nav-link" href="#departments"><span aria-hidden="true">🏛</span>Departments</a>
       <a class="nav-link" href="#timetable"><span aria-hidden="true">▦</span>Timetables</a>
-      <a class="nav-link" href="#planner"><span aria-hidden="true">✅</span>Study Planner</a>
       <a class="nav-link" href="#faculty"><span aria-hidden="true">👨‍🏫</span>Faculty Directory</a>
       <a class="nav-link" href="#updates"><span aria-hidden="true">📢</span>Daily Updates</a>
       <a class="nav-link" href="#clubs"><span aria-hidden="true">🤝</span>Clubs &amp; Groups</a>
@@ -67,7 +66,7 @@
       <div class="hero-content">
         <p class="eyebrow">RAJARAGESWARI COLLEGE OF ENGINEERING · CAMPUS PORTAL</p>
         <h1>Your Engineering Journey<br><em>Starts Here!</em></h1>
-        <p id="heroSubtitle">Interactive timetables, department guides, faculty directory, clubs, and personal study planner backed by a live Turso (libSQL) database.</p>
+        <p id="heroSubtitle">Interactive timetables, department guides, faculty directory, clubs, and campus resources backed by a live Turso (libSQL) database.</p>
         <div class="hero-actions">
           <a class="btn btn-light" href="#timetable">View My Timetable →</a>
           <a class="btn btn-ghost" href="#beginners">Explore Beginner's Guide</a>
@@ -85,7 +84,7 @@
       <div class="quick-grid">
         <a class="quick" href="#timetable"><div class="quick-icon">🗓️</div><div><h3>Class Timetables</h3><p>Filter by branch, sem &amp; section</p></div></a>
         <a class="quick" href="#profile"><div class="quick-icon">🪪</div><div><h3>Student Profile</h3><p>Update academic info &amp; password</p></div></a>
-        <a class="quick" href="#planner"><div class="quick-icon">✅</div><div><h3>Study Planner</h3><p>Track assignments &amp; tasks</p></div></a>
+        <a class="quick" href="#clubs"><div class="quick-icon">🤝</div><div><h3>Clubs &amp; Groups</h3><p>Join student communities</p></div></a>
         <a class="quick" href="#emergency"><div class="quick-icon">🚨</div><div><h3>Emergency 112</h3><p>Campus security &amp; helplines</p></div></a>
       </div>
     </section>
@@ -104,7 +103,7 @@
         </div>
 
         <div id="guestProfilePrompt" class="empty-callout">
-          <p>Sign in with your admission number or try a 1-click demo account to edit your profile, save your study planner, join clubs, and track your Freshman Guide progress.</p>
+          <p>Sign in with your admission number or try a 1-click demo account to edit your profile, join clubs, and track your Freshman Guide progress.</p>
           <div class="btn-row">
             <button class="btn btn-primary" id="openLoginFromProfile" type="button">Sign In / Register</button>
             <button class="btn btn-outline" id="demoStudentBtn" type="button">Demo Student (Aarav)</button>
@@ -277,53 +276,24 @@
       <div class="table-wrap" id="timetableContainer"></div>
     </section>
 
-    <div class="layout-2col section">
-      <section class="panel" id="planner">
-        <div class="panel-header">
-          <div class="panel-title">
-            <div class="panel-icon">✅</div>
-            <div>
-              <h3>Personal Study Planner</h3>
-              <p>Saved tasks &amp; assignment deadlines</p>
-            </div>
+    <section class="panel section" id="beginners">
+      <div class="panel-header">
+        <div class="panel-title">
+          <div class="panel-icon">📘</div>
+          <div>
+            <h3>Beginner's Guide Checklist</h3>
+            <p>Track your first-year onboarding</p>
           </div>
-          <span class="badge" id="taskCountBadge">0 pending</span>
         </div>
+        <span class="badge" id="guidePercentBadge">0% done</span>
+      </div>
 
-        <form id="taskForm" class="task-form">
-          <input type="text" id="taskTitle" placeholder="Add study task or assignment..." required>
-          <input type="text" id="taskSubject" placeholder="Subject (e.g. C Prog)">
-          <input type="date" id="taskDue" aria-label="Due date">
-          <select id="taskPriority" aria-label="Priority">
-            <option value="High">High</option>
-            <option value="Medium" selected>Medium</option>
-            <option value="Low">Low</option>
-          </select>
-          <button class="btn btn-primary" type="submit">Add Task</button>
-        </form>
+      <div class="progress-track" aria-label="Onboarding progress">
+        <div class="progress-fill" id="guideProgressFill" style="width:0%"></div>
+      </div>
 
-        <div id="tasksList" class="tasks-list"></div>
-      </section>
-
-      <section class="panel" id="beginners">
-        <div class="panel-header">
-          <div class="panel-title">
-            <div class="panel-icon">📘</div>
-            <div>
-              <h3>Beginner's Guide Checklist</h3>
-              <p>Track your first-year onboarding</p>
-            </div>
-          </div>
-          <span class="badge" id="guidePercentBadge">0% done</span>
-        </div>
-
-        <div class="progress-track" aria-label="Onboarding progress">
-          <div class="progress-fill" id="guideProgressFill" style="width:0%"></div>
-        </div>
-
-        <div id="guideStepsList" class="guide-steps"></div>
-      </section>
-    </div>
+      <div id="guideStepsList" class="guide-steps"></div>
+    </section>
 
     <section class="panel section" id="faculty">
       <div class="panel-header">
