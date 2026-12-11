@@ -359,3 +359,14 @@ test("Turso static client URL mapping, seeding, auth, tasks, clubs, and search",
   await PortalDB.deleteContact(newEmergency.id);
   await PortalDB.deleteContact(newAdminOffice.id);
 });
+
+test("linkifyText converts http/https/www URLs safely without XSS", () => {
+  const withUrl = PortalDB.linkifyText("Join Discord at https://discord.gg/rrce-club. Also see www.github.com/rrce!");
+  assert.match(withUrl, /<a class="inline-link" href="https:\/\/discord\.gg\/rrce-club" target="_blank" rel="noopener noreferrer">https:\/\/discord\.gg\/rrce-club<\/a>\./);
+  assert.match(withUrl, /<a class="inline-link" href="https:\/\/www\.github\.com\/rrce" target="_blank" rel="noopener noreferrer">www\.github\.com\/rrce<\/a>!/);
+
+  const unsafe = PortalDB.linkifyText(`<script>alert(1)</script> javascript:alert(1)`);
+  assert.doesNotMatch(unsafe, /<a\b/);
+  assert.doesNotMatch(unsafe, /<script>/);
+  assert.match(unsafe, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+});

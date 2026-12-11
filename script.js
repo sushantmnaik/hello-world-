@@ -45,12 +45,11 @@ const state = {
 };
 
 function escapeHtml(value) {
-  return String(value ?? "")
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
+  return PortalDB.escapeHtml(value);
+}
+
+function linkifyText(value) {
+  return PortalDB.linkifyText(value);
 }
 
 function showToast(message, type = "info") {
@@ -278,7 +277,7 @@ function renderDepartments() {
           </div>
           ${isAdmin ? `<button class="edit-mini" data-edit-dept="${d.id}" type="button" title="Edit department">✎</button>` : ""}
         </div>
-        <p>${escapeHtml(d.description)}</p>
+        <p>${linkifyText(d.description)}</p>
         <div class="dept-meta">
           <span>HOD: ${escapeHtml(d.hod_name)}</span>
           <span>${d.faculty_count} Faculty</span>
@@ -307,7 +306,10 @@ function renderDepartments() {
       document.getElementById("timetable").scrollIntoView({ behavior: "smooth" });
       showToast("Filtered timetable & faculty for selected department.");
     };
-    card.addEventListener("click", activate);
+    card.addEventListener("click", (e) => {
+      if (e.target.closest("a")) return;
+      activate();
+    });
     card.addEventListener("keydown", (e) => {
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
@@ -412,7 +414,7 @@ function renderUpdates() {
             </div>` : ""}
         </div>
         <h4>${escapeHtml(u.title)}</h4>
-        <p>${escapeHtml(u.content)}</p>
+        <p>${linkifyText(u.content)}</p>
         <div class="update-meta">
           <span>By ${escapeHtml(u.published_by)}</span>
           <span>${escapeHtml((u.created_at || "").slice(0, 10))}</span>
@@ -526,8 +528,8 @@ function renderClubs() {
               <button class="delete-mini" data-del-club="${c.id}" type="button" title="Delete club">✕</button>
             </div>` : ""}
         </div>
-        <p>${escapeHtml(c.description)}</p>
-        <p><strong>Schedule:</strong> ${escapeHtml(c.meeting_schedule)} · ${escapeHtml(c.venue)}</p>
+        <p>${linkifyText(c.description)}</p>
+        <p><strong>Schedule:</strong> ${linkifyText(c.meeting_schedule)} · ${linkifyText(c.venue)}</p>
         <p><strong>Coordinator:</strong> ${escapeHtml(c.coordinator)}</p>
         <div class="club-footer">
           <span class="badge">${c.member_count} members</span>
@@ -634,7 +636,7 @@ function renderContactsAndResources() {
       <div class="contact-row">
         <div style="min-width:0">
           <h4>${escapeHtml(c.icon)} ${escapeHtml(c.title)}</h4>
-          <p>${escapeHtml([c.subtitle, c.location].filter(Boolean).join(" · "))}</p>
+          <p>${linkifyText([c.subtitle, c.location].filter(Boolean).join(" · "))}</p>
         </div>
         <div class="contact-actions">
           <a class="call-chip emergency" href="tel:${escapeHtml(c.phone.replace(/\s+/g, ""))}">${escapeHtml(c.phone)}</a>
@@ -652,7 +654,7 @@ function renderContactsAndResources() {
       <div class="contact-row">
         <div style="min-width:0">
           <h4>${escapeHtml(c.icon)} ${escapeHtml(c.title)}</h4>
-          <p>${escapeHtml([c.subtitle, c.location].filter(Boolean).join(" · "))}</p>
+          <p>${linkifyText([c.subtitle, c.location].filter(Boolean).join(" · "))}</p>
           ${c.email ? `<p><a href="mailto:${escapeHtml(c.email)}" style="color:var(--primary)">${escapeHtml(c.email)}</a></p>` : ""}
         </div>
         <div class="contact-actions">

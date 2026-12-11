@@ -1293,11 +1293,56 @@
     ];
   }
 
+  function escapeHtml(value) {
+    return String(value ?? "")
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;")
+      .replaceAll("'", "&#39;");
+  }
+
+  function linkifyText(value) {
+    const text = String(value ?? "");
+    const urlRegex = /(?:https?:\/\/|www\.)[^\s<>"']+/gi;
+    let result = "";
+    let lastIndex = 0;
+
+    for (const match of text.matchAll(urlRegex)) {
+      const start = match.index;
+      let rawUrl = match[0];
+      let trailing = "";
+
+      while (rawUrl.length > 0 && /[.,!?;:)\]]/.test(rawUrl[rawUrl.length - 1])) {
+        const lastChar = rawUrl[rawUrl.length - 1];
+        if (lastChar === ")" && (rawUrl.match(/\(/g) || []).length >= (rawUrl.match(/\)/g) || []).length) {
+          break;
+        }
+        trailing = lastChar + trailing;
+        rawUrl = rawUrl.slice(0, -1);
+      }
+
+      if (!rawUrl || /^(?:https?:\/\/|www\.)$/i.test(rawUrl)) {
+        continue;
+      }
+
+      result += escapeHtml(text.slice(lastIndex, start));
+      const href = /^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`;
+      result += `<a class="inline-link" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(rawUrl)}</a>${escapeHtml(trailing)}`;
+      lastIndex = start + match[0].length;
+    }
+
+    result += escapeHtml(text.slice(lastIndex));
+    return result;
+  }
+
   return {
     DEFAULT_LIBSQL_URL,
     DEFAULT_CONTACTS,
     DEFAULT_RESOURCES,
     DEFAULT_CLUBS,
+    escapeHtml,
+    linkifyText,
     toHttpPipelineUrl,
     encodeArg,
     decodeCell,

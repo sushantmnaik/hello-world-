@@ -64,6 +64,17 @@ a {
   text-decoration: none;
 }
 
+.inline-link {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  word-break: break-word;
+}
+
+.inline-link:hover {
+  color: var(--primary-hover);
+}
+
 button, input, select, textarea {
   font: inherit;
   color: inherit;
