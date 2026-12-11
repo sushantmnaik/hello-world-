@@ -150,6 +150,10 @@ document.getElementById("clearDbOverrideBtn").addEventListener("click", async ()
 });
 
 /* Bootstrap & Rendering */
+function redirectToLogin() {
+  window.location.replace("login.html");
+}
+
 async function loadPortal() {
   const badge = document.getElementById("dbStatusBadge");
   const banner = document.getElementById("tursoSetupBanner");
@@ -163,6 +167,11 @@ async function loadPortal() {
 
   try {
     const boot = await PortalDB.getBootstrap();
+    if (!boot.user) {
+      redirectToLogin();
+      return;
+    }
+
     state.user = boot.user;
     state.departments = boot.departments;
     state.faculty = boot.faculty;
@@ -201,8 +210,8 @@ async function loadPortal() {
   } catch (err) {
     badge.classList.add("warn");
     if (err.code === "MISSING_TOKEN") {
-      badge.textContent = "● Turso: Token Needed";
-      banner.classList.remove("hidden");
+      redirectToLogin();
+      return;
     } else {
       badge.textContent = "● Turso: Connection Error";
       banner.classList.remove("hidden");
@@ -216,7 +225,7 @@ function populateDepartmentSelects() {
     .map((d) => `<option value="${d.id}">${escapeHtml(d.code)} — ${escapeHtml(d.name)}</option>`)
     .join("");
 
-  ["profDept", "regDept", "ttDept"].forEach((id) => {
+  ["profDept", "ttDept"].forEach((id) => {
     const el = document.getElementById(id);
     if (!el) return;
     const prev = el.value;
@@ -234,28 +243,16 @@ function populateDepartmentSelects() {
 
 function renderUserState() {
   const user = state.user;
-  const isAdmin = user && user.role === "admin";
+  if (!user) return;
+  const isAdmin = user.role === "admin";
   document.querySelectorAll(".admin-only").forEach((el) => el.classList.toggle("hidden", !isAdmin));
 
   const topAvatar = document.getElementById("topAvatar");
   const topName = document.getElementById("topUserName");
   const topSub = document.getElementById("topUserSub");
   const authBtn = document.getElementById("authActionBtn");
-  const guestPrompt = document.getElementById("guestProfilePrompt");
   const profileForm = document.getElementById("profileForm");
   const roleBadge = document.getElementById("roleBadge");
-
-  if (!user) {
-    topAvatar.textContent = "👤";
-    topName.textContent = "Guest Viewer";
-    topSub.textContent = "Sign in to save data";
-    authBtn.textContent = "Sign In";
-    guestPrompt.classList.remove("hidden");
-    profileForm.classList.add("hidden");
-    roleBadge.classList.add("hidden");
-    document.getElementById("profileHeaderSub").textContent = "Sign in to manage your saved academic profile";
-    return;
-  }
 
   const initials = user.full_name
     .split(/\s+/)
@@ -265,9 +262,8 @@ function renderUserState() {
   topAvatar.textContent = initials || "🎓";
   topName.textContent = user.full_name;
   topSub.textContent = `${user.admission_no} · ${user.department_code}`;
-  authBtn.textContent = "Profile";
+  authBtn.textContent = "Sign Out";
 
-  guestPrompt.classList.add("hidden");
   profileForm.classList.remove("hidden");
   roleBadge.classList.remove("hidden");
   roleBadge.textContent = isAdmin ? "Campus Admin" : `Sem ${user.semester} · Sec ${user.section}`;
@@ -518,8 +514,7 @@ function renderClubs() {
   grid.querySelectorAll("[data-toggle-club]").forEach((btn) => {
     btn.addEventListener("click", async () => {
       if (!state.user) {
-        showToast("Please sign in to join or leave clubs.", "error");
-        openModal("authModal");
+        redirectToLogin();
         return;
       }
       try {
@@ -578,8 +573,7 @@ function renderGuideSteps() {
     cb.addEventListener("change", async () => {
       if (!state.user) {
         cb.checked = false;
-        showToast("Sign in to save your Freshman Guide progress.", "error");
-        openModal("authModal");
+        redirectToLogin();
         return;
       }
       const stepNo = Number(cb.getAttribute("data-guide-step"));
@@ -697,23 +691,19 @@ async function loadStudentsTable() {
 }
 
 /* Auth & Profile Handlers */
+async function signOutAndRedirect() {
+  await PortalDB.logout();
+  redirectToLogin();
+}
+
 document.getElementById("authActionBtn").addEventListener("click", () => {
-  if (state.user) {
-    document.getElementById("profile").scrollIntoView({ behavior: "smooth" });
-  } else {
-    openModal("authModal");
-  }
+  signOutAndRedirect().catch((err) => showToast(err.message, "error"));
 });
 
 document.getElementById("userChip").addEventListener("click", () => {
-  if (state.user) {
-    document.getElementById("profile").scrollIntoView({ behavior: "smooth" });
-  } else {
-    openModal("authModal");
-  }
+  document.getElementById("profile").scrollIntoView({ behavior: "smooth" });
 });
 
-document.getElementById("openLoginFromProfile").addEventListener("click", () => openModal("authModal"));
 document.getElementById("openPasswordModalBtn").addEventListener("click", () => openModal("passwordModal"));
 
 document.querySelectorAll("[data-close-modal]").forEach((btn) => {
@@ -724,71 +714,6 @@ document.querySelectorAll(".modal-overlay").forEach((overlay) => {
   overlay.addEventListener("click", (e) => {
     if (e.target === overlay) overlay.classList.add("hidden");
   });
-});
-
-document.querySelectorAll("[data-auth-tab]").forEach((tab) => {
-  tab.addEventListener("click", () => {
-    const mode = tab.getAttribute("data-auth-tab");
-    document.querySelectorAll("[data-auth-tab]").forEach((t) => t.classList.toggle("active", t === tab));
-    document.getElementById("loginForm").classList.toggle("hidden", mode !== "login");
-    document.getElementById("registerForm").classList.toggle("hidden", mode !== "register");
-  });
-});
-
-async function signInWithCredentials(admissionNo, password) {
-  await PortalDB.login(admissionNo, password);
-  closeModal("authModal");
-  await loadPortal();
-  showToast(`Signed in as ${admissionNo}`, "success");
-}
-
-document.getElementById("demoStudentBtn").addEventListener("click", () =>
-  signInWithCredentials("RRCE2026CSE001", "student123").catch((e) => showToast(e.message, "error"))
-);
-document.getElementById("demoAdminBtn").addEventListener("click", () =>
-  signInWithCredentials("ADMIN001", "admin123").catch((e) => showToast(e.message, "error"))
-);
-document.getElementById("fillDemoStudent").addEventListener("click", () => {
-  document.getElementById("loginAdmission").value = "RRCE2026CSE001";
-  document.getElementById("loginPassword").value = "student123";
-});
-document.getElementById("fillDemoAdmin").addEventListener("click", () => {
-  document.getElementById("loginAdmission").value = "ADMIN001";
-  document.getElementById("loginPassword").value = "admin123";
-});
-
-document.getElementById("loginForm").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  try {
-    await signInWithCredentials(
-      document.getElementById("loginAdmission").value,
-      document.getElementById("loginPassword").value
-    );
-  } catch (err) {
-    showToast(err.message, "error");
-  }
-});
-
-document.getElementById("registerForm").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  try {
-    await PortalDB.register({
-      admission_no: document.getElementById("regAdmission").value,
-      full_name: document.getElementById("regName").value,
-      email: document.getElementById("regEmail").value,
-      phone: document.getElementById("regPhone").value,
-      department_id: Number(document.getElementById("regDept").value),
-      academic_year: document.getElementById("regYear").value,
-      semester: Number(document.getElementById("regSem").value),
-      section: document.getElementById("regSec").value,
-      password: document.getElementById("regPassword").value
-    });
-    closeModal("authModal");
-    await loadPortal();
-    showToast("Account created and signed in!", "success");
-  } catch (err) {
-    showToast(err.message, "error");
-  }
 });
 
 document.getElementById("profileForm").addEventListener("submit", async (e) => {
@@ -829,10 +754,8 @@ document.getElementById("passwordForm").addEventListener("submit", async (e) => 
   }
 });
 
-document.getElementById("logoutBtn").addEventListener("click", async () => {
-  await PortalDB.logout();
-  await loadPortal();
-  showToast("Signed out.");
+document.getElementById("logoutBtn").addEventListener("click", () => {
+  signOutAndRedirect().catch((err) => showToast(err.message, "error"));
 });
 
 /* Filters */

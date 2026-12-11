@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In | Freshman Guide · RRCE Student Portal</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="auth-body">
+  <div class="auth-shell">
+    <section class="auth-brand">
+      <div class="auth-brand-top">
+        <div class="auth-logo">
+          <span aria-hidden="true">🎓</span>
+          <div>
+            <h2>Freshman Guide</h2>
+            <p>Rajarajeswari College of Engineering</p>
+          </div>
+        </div>
+        <button class="icon-btn" id="themeToggle" type="button" title="Toggle light/dark theme" aria-label="Toggle theme">🌙</button>
+      </div>
+
+      <div class="auth-brand-copy">
+        <p class="eyebrow">STUDENT &amp; CAMPUS PORTAL</p>
+        <h1>Welcome to Your<br><em>Engineering Portal</em></h1>
+        <p>Sign in with your admission number or create a student account to view your class timetable, connect with faculty, join clubs, and access campus resources.</p>
+
+        <ul class="auth-highlights">
+          <li><span>🗓️</span>Department &amp; section-wise weekly timetables</li>
+          <li><span>👨‍🏫</span>Faculty directory with cabin locations &amp; office hours</li>
+          <li><span>🤝</span>Student clubs &amp; campus community memberships</li>
+          <li><span>🚨</span>24/7 emergency helplines &amp; administration offices</li>
+        </ul>
+      </div>
+
+      <div class="auth-brand-footer">
+        <button class="db-pill" id="dbStatusBadge" type="button" title="Configure Turso database connection">● Connecting Turso...</button>
+        <p>✦ Learn · Grow · Succeed ✦</p>
+      </div>
+    </section>
+
+    <section class="auth-card" aria-label="Authentication">
+      <div class="tabs auth-tabs">
+        <button class="tab-btn active" data-auth-tab="login" type="button">Sign In</button>
+        <button class="tab-btn" data-auth-tab="register" type="button">Create Account</button>
+      </div>
+
+      <form id="loginForm" class="auth-form">
+        <div class="auth-form-head">
+          <h2>Sign In to Portal</h2>
+          <p>Enter your college admission number and password.</p>
+        </div>
+
+        <div class="field">
+          <label for="loginAdmission">Admission Number</label>
+          <input type="text" id="loginAdmission" placeholder="e.g. RRCE2026CSE001" autocomplete="username" required>
+        </div>
+
+        <div class="field">
+          <label for="loginPassword">Password</label>
+          <div class="password-wrap">
+            <input type="password" id="loginPassword" placeholder="Enter your password" autocomplete="current-password" required>
+            <button type="button" class="toggle-pass" data-toggle-pass="loginPassword" aria-label="Show password">👁</button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-full" id="loginSubmitBtn">Sign In →</button>
+
+        <div class="demo-box">
+          <span>Quick 1-Click Demo Access:</span>
+          <div class="btn-row">
+            <button type="button" class="btn btn-sm btn-outline" id="demoStudentBtn">Student (RRCE2026CSE001)</button>
+            <button type="button" class="btn btn-sm btn-outline" id="demoAdminBtn">Admin (ADMIN001)</button>
+          </div>
+        </div>
+      </form>
+
+      <form id="registerForm" class="auth-form hidden">
+        <div class="auth-form-head">
+          <h2>Create Student Account</h2>
+          <p>Register once to personalize your timetable, clubs, and checklist.</p>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="regAdmission">Admission Number</label>
+            <input type="text" id="regAdmission" placeholder="RRCE2026CSE099" required>
+          </div>
+          <div class="field">
+            <label for="regName">Full Name</label>
+            <input type="text" id="regName" placeholder="Your Full Name" required>
+          </div>
+          <div class="field">
+            <label for="regEmail">College Email</label>
+            <input type="email" id="regEmail" placeholder="name@rrce.edu.in" required>
+          </div>
+          <div class="field">
+            <label for="regPhone">Phone Number</label>
+            <input type="tel" id="regPhone" placeholder="+91 98450 00000">
+          </div>
+          <div class="field">
+            <label for="regDept">Department</label>
+            <select id="regDept" required></select>
+          </div>
+          <div class="field">
+            <label for="regYear">Academic Year</label>
+            <select id="regYear" required>
+              <option value="First Year">First Year</option>
+              <option value="Second Year">Second Year</option>
+              <option value="Third Year">Third Year</option>
+              <option value="Fourth Year">Fourth Year</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="regSem">Semester</label>
+            <select id="regSem" required>
+              <option value="1">Semester 1</option>
+              <option value="2">Semester 2</option>
+              <option value="3">Semester 3</option>
+              <option value="4">Semester 4</option>
+              <option value="5">Semester 5</option>
+              <option value="6">Semester 6</option>
+              <option value="7">Semester 7</option>
+              <option value="8">Semester 8</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="regSec">Section</label>
+            <select id="regSec" required>
+              <option value="A">Section A</option>
+              <option value="B">Section B</option>
+              <option value="C">Section C</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="regPassword">Password (min 6 chars)</label>
+            <div class="password-wrap">
+              <input type="password" id="regPassword" minlength="6" autocomplete="new-password" required>
+              <button type="button" class="toggle-pass" data-toggle-pass="regPassword" aria-label="Show password">👁</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="regConfirmPassword">Confirm Password</label>
+            <input type="password" id="regConfirmPassword" minlength="6" autocomplete="new-password" required>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-full" id="registerSubmitBtn">Create Account &amp; Continue →</button>
+      </form>
+    </section>
+  </div>
+
+  <!-- Turso Config Banner (shown only if token is missing) -->
+  <div class="db-banner hidden" id="tursoSetupBanner">
+    <div>
+      <strong>🔌 Connect Your Turso Database</strong>
+      <p>Put <code>TURSO_AUTH_TOKEN</code> in <code>.env</code> and run <code>npm run build</code> (or configure below).</p>
+    </div>
+    <button class="btn btn-sm btn-light" id="openDbModalBtn" type="button">Configure Token</button>
+  </div>
+
+  <!-- Turso Database Modal -->
+  <div class="modal-overlay hidden" id="dbModal" role="dialog" aria-modal="true" aria-labelledby="dbModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="dbModalTitle">🗄️ Turso Database Connection</h3>
+        <button class="icon-btn" data-close-modal="dbModal" type="button" aria-label="Close">✕</button>
+      </div>
+      <form id="dbConfigForm" class="modal-body">
+        <div class="field">
+          <label for="dbUrlInput">Turso Database URL</label>
+          <input type="text" id="dbUrlInput" value="libsql://fr-sushantmnaik.aws-ap-south-1.turso.io" required>
+        </div>
+        <div class="field">
+          <label for="dbTokenInput">Turso Auth Token</label>
+          <input type="password" id="dbTokenInput" placeholder="Paste TURSO_AUTH_TOKEN (or configure .env)">
+        </div>
+        <div class="demo-box">
+          <span>Recommended workflow: paste your secrets in <code>.env</code> and run <code>npm run build</code> to generate <code>env.js</code> (both are gitignored).</span>
+        </div>
+        <div class="btn-row">
+          <button type="submit" class="btn btn-primary" style="flex:1">Save &amp; Connect</button>
+          <button type="button" class="btn btn-outline" id="clearDbOverrideBtn">Use .env / Reset</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script src="env.js" onerror="void 0"></script>
+  <script src="turso.js"></script>
+  <script src="auth.js"></script>
+</body>
+</html>

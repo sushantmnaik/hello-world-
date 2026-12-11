@@ -4,6 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Freshman Guide | RRCE Student Portal</title>
+  <script>
+    try {
+      if (!localStorage.getItem("rrce_portal_session_token")) {
+        window.location.replace("login.html");
+      }
+    } catch {
+      window.location.replace("login.html");
+    }
+  </script>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -51,13 +60,13 @@
     <div class="top-actions">
       <button class="icon-btn" id="themeToggle" type="button" title="Toggle light/dark theme" aria-label="Toggle theme">🌙</button>
       <div class="user-chip" id="userChip">
-        <div class="avatar" id="topAvatar">👤</div>
+        <div class="avatar" id="topAvatar">🎓</div>
         <div class="user-chip-meta">
-          <strong id="topUserName">Guest Viewer</strong>
-          <small id="topUserSub">Click to Sign In</small>
+          <strong id="topUserName">Student</strong>
+          <small id="topUserSub">Loading profile...</small>
         </div>
       </div>
-      <button class="btn btn-sm btn-primary" id="authActionBtn" type="button">Sign In</button>
+      <button class="btn btn-sm btn-outline" id="authActionBtn" type="button">Sign Out</button>
     </div>
   </header>
 
@@ -102,16 +111,7 @@
           <span class="role-badge hidden" id="roleBadge">Student</span>
         </div>
 
-        <div id="guestProfilePrompt" class="empty-callout">
-          <p>Sign in with your admission number or try a 1-click demo account to edit your profile, join clubs, and track your Freshman Guide progress.</p>
-          <div class="btn-row">
-            <button class="btn btn-primary" id="openLoginFromProfile" type="button">Sign In / Register</button>
-            <button class="btn btn-outline" id="demoStudentBtn" type="button">Demo Student (Aarav)</button>
-            <button class="btn btn-outline" id="demoAdminBtn" type="button">Demo Admin</button>
-          </div>
-        </div>
-
-        <form id="profileForm" class="form-grid hidden">
+        <form id="profileForm" class="form-grid">
           <div class="field">
             <label for="profAdmission">Admission Number</label>
             <input type="text" id="profAdmission" readonly>
@@ -408,100 +408,6 @@
       <p>Put <code>TURSO_AUTH_TOKEN</code> in <code>.env</code> and run <code>npm run build</code> (or connect below for this browser).</p>
     </div>
     <button class="btn btn-sm btn-light" id="openDbModalBtn" type="button">Configure Token</button>
-  </div>
-
-  <!-- Auth Modal -->
-  <div class="modal-overlay hidden" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
-    <div class="modal">
-      <div class="modal-header">
-        <h3 id="authModalTitle">Student Portal Sign In</h3>
-        <button class="icon-btn" data-close-modal="authModal" type="button" aria-label="Close">✕</button>
-      </div>
-      <div class="tabs">
-        <button class="tab-btn active" data-auth-tab="login" type="button">Sign In</button>
-        <button class="tab-btn" data-auth-tab="register" type="button">Create Account</button>
-      </div>
-
-      <form id="loginForm" class="modal-body">
-        <div class="field">
-          <label for="loginAdmission">Admission Number</label>
-          <input type="text" id="loginAdmission" placeholder="e.g. RRCE2026CSE001" required>
-        </div>
-        <div class="field">
-          <label for="loginPassword">Password</label>
-          <input type="password" id="loginPassword" placeholder="Enter your password" required>
-        </div>
-        <div class="demo-box">
-          <span>Quick Demo Accounts:</span>
-          <div class="btn-row">
-            <button type="button" class="btn btn-sm btn-outline" id="fillDemoStudent">Student (RRCE2026CSE001)</button>
-            <button type="button" class="btn btn-sm btn-outline" id="fillDemoAdmin">Admin (ADMIN001)</button>
-          </div>
-        </div>
-        <button type="submit" class="btn btn-primary btn-full">Sign In</button>
-      </form>
-
-      <form id="registerForm" class="modal-body hidden">
-        <div class="form-grid">
-          <div class="field">
-            <label for="regAdmission">Admission Number</label>
-            <input type="text" id="regAdmission" placeholder="RRCE2026CSE099" required>
-          </div>
-          <div class="field">
-            <label for="regName">Full Name</label>
-            <input type="text" id="regName" placeholder="Your Full Name" required>
-          </div>
-          <div class="field">
-            <label for="regEmail">Email</label>
-            <input type="email" id="regEmail" placeholder="name@rrce.edu.in" required>
-          </div>
-          <div class="field">
-            <label for="regPhone">Phone</label>
-            <input type="tel" id="regPhone" placeholder="+91 98450 00000">
-          </div>
-          <div class="field">
-            <label for="regDept">Department</label>
-            <select id="regDept" required>
-              <option value="Computer Science">Computer Science</option>
-              <option value="Electronics and Communication">Electronics and Communication</option>
-              <option value="Mechanical">Mechanical</option>
-              <option value="Civil">Civil</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="regYear">Academic Year</label>
-            <select id="regYear" required>
-              <option value="First Year">First Year</option>
-              <option value="Second Year">Second Year</option>
-              <option value="Third Year">Third Year</option>
-              <option value="Fourth Year">Fourth Year</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="regSem">Semester</label>
-            <select id="regSem" required>
-              <option value="1">Semester 1</option>
-              <option value="2">Semester 2</option>
-              <option value="3">Semester 3</option>
-              <option value="4">Semester 4</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="regSec">Section</label>
-            <select id="regSec" required>
-              <option value="A">Section A</option>
-              <option value="B">Section B</option>
-              <option value="C">Section C</option>
-            </select>
-          </div>
-          <div class="field field-full">
-            <label for="regPassword">Password (min 6 characters)</label>
-            <input type="password" id="regPassword" minlength="6" required>
-          </div>
-        </div>
-        <button type="submit" class="btn btn-primary btn-full">Register &amp; Sign In</button>
-      </form>
-    </div>
   </div>
 
   <!-- Password Modal -->

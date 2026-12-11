@@ -126,6 +126,8 @@ test("build-env parses .env, supports CI env vars, and stages _site for GitHub P
     TURSO_AUTH_TOKEN: "ci_secret_456"
   });
   assert.ok(fs.existsSync(path.join(siteDir, "index.html")));
+  assert.ok(fs.existsSync(path.join(siteDir, "login.html")));
+  assert.ok(fs.existsSync(path.join(siteDir, "auth.js")));
   assert.ok(fs.existsSync(path.join(siteDir, ".nojekyll")));
   assert.ok(fs.existsSync(path.join(siteDir, "turso.js")));
   assert.match(fs.readFileSync(path.join(siteDir, "env.js"), "utf8"), /ci_secret_456/);
