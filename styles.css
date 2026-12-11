@@ -949,7 +949,8 @@ th {
   color: var(--muted);
 }
 
-.delete-mini {
+.delete-mini,
+.edit-mini {
   border: 0;
   background: transparent;
   color: var(--muted);
@@ -961,6 +962,11 @@ th {
 .delete-mini:hover {
   color: var(--danger);
   background: var(--danger-bg);
+}
+
+.edit-mini:hover {
+  color: var(--primary);
+  background: rgba(47, 111, 237, 0.12);
 }
 
 /* Guide Checklist */

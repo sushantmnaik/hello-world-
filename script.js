@@ -40,7 +40,8 @@ const state = {
   updateFilter: "ALL",
   clubFilter: "ALL",
   dayFilter: "ALL",
-  adminModeType: null
+  adminModeType: null,
+  editingClubId: null
 };
 
 function escapeHtml(value) {
@@ -496,7 +497,11 @@ function renderClubs() {
             <h4>${escapeHtml(c.name)}</h4>
             <small>${escapeHtml(c.category)}</small>
           </div>
-          ${isAdmin ? `<button class="delete-mini" data-del-club="${c.id}" type="button" title="Delete club">✕</button>` : ""}
+          ${isAdmin ? `
+            <div style="display:flex;align-items:center;gap:2px">
+              <button class="edit-mini" data-edit-club="${c.id}" type="button" title="Edit club">✎</button>
+              <button class="delete-mini" data-del-club="${c.id}" type="button" title="Delete club">✕</button>
+            </div>` : ""}
         </div>
         <p>${escapeHtml(c.description)}</p>
         <p><strong>Schedule:</strong> ${escapeHtml(c.meeting_schedule)} · ${escapeHtml(c.venue)}</p>
@@ -534,6 +539,13 @@ function renderClubs() {
   });
 
   if (isAdmin) {
+    grid.querySelectorAll("[data-edit-club]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const clubId = Number(btn.getAttribute("data-edit-club"));
+        const club = state.clubs.find((c) => c.id === clubId);
+        if (club) openAdminModal("club", club);
+      });
+    });
     grid.querySelectorAll("[data-del-club]").forEach((btn) => {
       btn.addEventListener("click", async () => {
         try {
@@ -849,9 +861,10 @@ searchInput.addEventListener("keydown", (e) => {
   }
 });
 
-/* Admin Create Modals */
-function openAdminModal(type) {
+/* Admin Create / Edit Modals */
+function openAdminModal(type, record = null) {
   state.adminModeType = type;
+  state.editingClubId = type === "club" && record ? record.id : null;
   const titleEl = document.getElementById("adminModalTitle");
   const form = document.getElementById("adminForm");
   const deptOpts = state.departments.map((d) => `<option value="${d.id}">${escapeHtml(d.code)} — ${escapeHtml(d.name)}</option>`).join("");
@@ -910,18 +923,19 @@ function openAdminModal(type) {
       </div>
       <button class="btn btn-primary btn-full" type="submit">Save Timetable Slot</button>`;
   } else if (type === "club") {
-    titleEl.textContent = "🤝 Create Club / Student Community";
+    const isEdit = Boolean(record);
+    titleEl.textContent = isEdit ? "✏️ Edit Club / Student Community" : "🤝 Create Club / Student Community";
     form.innerHTML = `
       <div class="form-grid">
-        <div class="field"><label>Club / Community Name</label><input name="name" placeholder="e.g. Open Source Guild" required></div>
-        <div class="field"><label>Icon Emoji</label><input name="icon" value="🚀" required></div>
-        <div class="field"><label>Category</label><input name="category" placeholder="Technology / Arts / Sports" required></div>
-        <div class="field"><label>Coordinator</label><input name="coordinator" placeholder="Prof. / Student Lead" required></div>
-        <div class="field"><label>Meeting Schedule</label><input name="meeting_schedule" placeholder="Fridays · 4:00 PM" required></div>
-        <div class="field"><label>Venue</label><input name="venue" placeholder="Auditorium / Lab 2" required></div>
-        <div class="field field-full"><label>Description</label><textarea name="description" rows="2" placeholder="What members will learn and build..." required></textarea></div>
+        <div class="field"><label>Club / Community Name</label><input name="name" value="${escapeHtml(record?.name || "")}" placeholder="e.g. Open Source Guild" required></div>
+        <div class="field"><label>Icon Emoji</label><input name="icon" value="${escapeHtml(record?.icon || "🚀")}" required></div>
+        <div class="field"><label>Category</label><input name="category" value="${escapeHtml(record?.category || "")}" placeholder="Technology / Arts / Sports" required></div>
+        <div class="field"><label>Coordinator</label><input name="coordinator" value="${escapeHtml(record?.coordinator || "")}" placeholder="Prof. / Student Lead" required></div>
+        <div class="field"><label>Meeting Schedule</label><input name="meeting_schedule" value="${escapeHtml(record?.meeting_schedule || "")}" placeholder="Fridays · 4:00 PM" required></div>
+        <div class="field"><label>Venue</label><input name="venue" value="${escapeHtml(record?.venue || "")}" placeholder="Auditorium / Lab 2" required></div>
+        <div class="field field-full"><label>Description</label><textarea name="description" rows="2" placeholder="What members will learn and build..." required>${escapeHtml(record?.description || "")}</textarea></div>
       </div>
-      <button class="btn btn-primary btn-full" type="submit">Create Club / Community</button>`;
+      <button class="btn btn-primary btn-full" type="submit">${isEdit ? "Save Changes" : "Create Club / Community"}</button>`;
   } else if (type === "emergency" || type === "administration") {
     const isAdminOffice = type === "administration";
     titleEl.textContent = isAdminOffice ? "🏢 Add Administration Office" : "🚨 Add Emergency Contact";
@@ -983,7 +997,12 @@ document.getElementById("adminForm").addEventListener("submit", async (e) => {
         faculty_id: payload.faculty_id ? Number(payload.faculty_id) : null
       });
     } else if (state.adminModeType === "club") {
-      await PortalDB.createClub(payload);
+      if (state.editingClubId) {
+        await PortalDB.updateClub(state.editingClubId, payload);
+      } else {
+        await PortalDB.createClub(payload);
+      }
+      state.editingClubId = null;
     } else if (state.adminModeType === "emergency" || state.adminModeType === "administration") {
       await PortalDB.createContact({ ...payload, group_type: state.adminModeType });
     }

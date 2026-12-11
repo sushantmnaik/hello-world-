@@ -270,9 +270,24 @@ test("Turso static client URL mapping, seeding, auth, tasks, clubs, and search",
   });
   assert.equal(newAdminOffice.group_type, "administration");
 
+  await PortalDB.logout();
+  await PortalDB.login("ADMIN001", "admin123");
+  const updatedClub = await PortalDB.updateClub(newClub.id, {
+    name: "Open Source & Linux Guild",
+    category: "Systems & OSS",
+    icon: "💻",
+    description: "Contribute to open-source and Linux tooling.",
+    coordinator: "Dr. Ananya Murthy",
+    meeting_schedule: "Saturdays · 3:00 PM",
+    venue: "CSE Seminar Hall"
+  });
+  assert.equal(updatedClub.name, "Open Source & Linux Guild");
+  assert.equal(updatedClub.venue, "CSE Seminar Hall");
+  assert.equal(updatedClub.member_count, 1);
+
   const boot2 = await PortalDB.getBootstrap();
   assert.ok(boot2.updates.some((u) => u.title === "Static Turso Launch"));
-  assert.ok(boot2.clubs.some((c) => c.name === "Open Source Community"));
+  assert.ok(boot2.clubs.some((c) => c.name === "Open Source & Linux Guild"));
   assert.ok(boot2.contacts.some((c) => c.title === "Campus Transport Desk"));
   assert.ok(boot2.contacts.some((c) => c.title === "Training & Placement Cell"));
 

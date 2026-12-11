@@ -996,8 +996,7 @@
     await execWrite("DELETE FROM updates WHERE id = ?", [Number(id)]);
   }
 
-  async function createClub(payload) {
-    await requireAdmin();
+  function normalizeClubPayload(payload) {
     const name = String(payload.name || "").trim();
     const category = String(payload.category || "").trim();
     const icon = String(payload.icon || "🤝").trim();
@@ -1010,6 +1009,13 @@
       throw new Error("All club and community fields are required.");
     }
 
+    return { name, category, icon, description, coordinator, meetingSchedule, venue };
+  }
+
+  async function createClub(payload) {
+    await requireAdmin();
+    const { name, category, icon, description, coordinator, meetingSchedule, venue } = normalizeClubPayload(payload);
+
     const exists = await queryOne("SELECT id FROM clubs WHERE LOWER(name) = ?", [name.toLowerCase()]);
     if (exists) {
       throw new Error("A club or community with this name already exists.");
@@ -1021,6 +1027,39 @@
       [name, category, icon, description, coordinator, meetingSchedule, venue]
     );
     return queryOne("SELECT *, 0 AS member_count, 0 AS is_member FROM clubs WHERE id = ?", [res.lastInsertRowid]);
+  }
+
+  async function updateClub(id, payload) {
+    await requireAdmin();
+    const clubId = Number(id);
+    if (!Number.isInteger(clubId) || clubId <= 0) {
+      throw new Error("Invalid club ID.");
+    }
+
+    const existing = await queryOne("SELECT id FROM clubs WHERE id = ?", [clubId]);
+    if (!existing) {
+      throw new Error("Club or community not found.");
+    }
+
+    const { name, category, icon, description, coordinator, meetingSchedule, venue } = normalizeClubPayload(payload);
+    const clash = await queryOne("SELECT id FROM clubs WHERE LOWER(name) = ? AND id != ?", [name.toLowerCase(), clubId]);
+    if (clash) {
+      throw new Error("A club or community with this name already exists.");
+    }
+
+    await execWrite(
+      `UPDATE clubs
+       SET name = ?, category = ?, icon = ?, description = ?, coordinator = ?, meeting_schedule = ?, venue = ?
+       WHERE id = ?`,
+      [name, category, icon, description, coordinator, meetingSchedule, venue, clubId]
+    );
+    return queryOne(
+      `SELECT c.*,
+        (SELECT COUNT(*) FROM club_memberships cm WHERE cm.club_id = c.id) AS member_count,
+        0 AS is_member
+       FROM clubs c WHERE c.id = ?`,
+      [clubId]
+    );
   }
 
   async function deleteClub(id) {
@@ -1167,6 +1206,7 @@
     createUpdate,
     deleteUpdate,
     createClub,
+    updateClub,
     deleteClub,
     createContact,
     deleteContact,
