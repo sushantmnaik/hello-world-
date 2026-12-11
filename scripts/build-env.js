@@ -52,7 +52,7 @@ function buildPagesSite(rootDir = ROOT, outDir = PAGES_DIR, envPath = ENV_PATH, 
   fs.rmSync(outDir, { recursive: true, force: true });
   fs.mkdirSync(outDir, { recursive: true });
 
-  const staticFiles = ["index.html", "login.html", "styles.css", "script.js", "auth.js", "turso.js", ".nojekyll"];
+  const staticFiles = ["index.html", "login.html", "profile.html", "styles.css", "script.js", "auth.js", "profile.js", "turso.js", ".nojekyll"];
   for (const file of staticFiles) {
     const src = path.join(rootDir, file);
     if (fs.existsSync(src)) {

@@ -127,7 +127,9 @@ test("build-env parses .env, supports CI env vars, and stages _site for GitHub P
   });
   assert.ok(fs.existsSync(path.join(siteDir, "index.html")));
   assert.ok(fs.existsSync(path.join(siteDir, "login.html")));
+  assert.ok(fs.existsSync(path.join(siteDir, "profile.html")));
   assert.ok(fs.existsSync(path.join(siteDir, "auth.js")));
+  assert.ok(fs.existsSync(path.join(siteDir, "profile.js")));
   assert.ok(fs.existsSync(path.join(siteDir, ".nojekyll")));
   assert.ok(fs.existsSync(path.join(siteDir, "turso.js")));
   assert.match(fs.readFileSync(path.join(siteDir, "env.js"), "utf8"), /ci_secret_456/);
@@ -290,6 +292,68 @@ test("Turso static client URL mapping, seeding, auth, tasks, clubs, and search",
   assert.ok(boot2.clubs.some((c) => c.name === "Open Source & Linux Guild"));
   assert.ok(boot2.contacts.some((c) => c.title === "Campus Transport Desk"));
   assert.ok(boot2.contacts.some((c) => c.title === "Training & Placement Cell"));
+
+  // Admin edit options across departments, faculty, notices, contacts, and students
+  const firstDept = boot2.departments[0];
+  const editedDept = await PortalDB.updateDepartment(firstDept.id, {
+    code: firstDept.code,
+    name: firstDept.name,
+    icon: firstDept.icon,
+    hod_name: "Dr. Kavitha R",
+    building: firstDept.building,
+    intake: 200,
+    description: firstDept.description
+  });
+  assert.equal(editedDept.intake, 200);
+
+  const firstFac = boot2.faculty[0];
+  const editedFac = await PortalDB.updateFaculty(firstFac.id, {
+    department_id: firstFac.department_id,
+    full_name: firstFac.full_name,
+    designation: firstFac.designation,
+    subject: "C & Problem Solving",
+    email: firstFac.email,
+    phone: firstFac.phone,
+    office: "A-209",
+    office_hours: firstFac.office_hours,
+    avatar_emoji: firstFac.avatar_emoji
+  });
+  assert.equal(editedFac.office, "A-209");
+
+  const notice = boot2.updates.find((u) => u.title === "Static Turso Launch");
+  const editedNotice = await PortalDB.updateUpdate(notice.id, {
+    category: "Academic",
+    title: "Static Turso Launch v2",
+    content: "Updated announcement body.",
+    is_pinned: false
+  });
+  assert.equal(editedNotice.title, "Static Turso Launch v2");
+
+  const editedContact = await PortalDB.updateContact(newAdminOffice.id, {
+    group_type: "administration",
+    title: "Training & Placement Cell",
+    subtitle: "Internships, mock interviews & placements",
+    phone: "+91 80 2843 7155",
+    email: "placements@rrce.edu.in",
+    location: "Block A · 4th Floor",
+    icon: "💼"
+  });
+  assert.equal(editedContact.phone, "+91 80 2843 7155");
+
+  const students = await PortalDB.listStudents();
+  const meera = students.find((s) => s.admission_no === "RRCE2026CSE077");
+  const editedStudent = await PortalDB.updateStudentByAdmin(meera.id, {
+    full_name: "Meera Nair (Updated)",
+    email: meera.email,
+    phone: meera.phone,
+    department_id: meera.department_id,
+    academic_year: "Second Year",
+    semester: 3,
+    section: "C",
+    role: "student"
+  });
+  assert.equal(editedStudent.full_name, "Meera Nair (Updated)");
+  assert.equal(editedStudent.section, "C");
 
   await PortalDB.deleteClub(newClub.id);
   await PortalDB.deleteContact(newEmergency.id);

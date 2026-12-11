@@ -41,7 +41,7 @@ const state = {
   clubFilter: "ALL",
   dayFilter: "ALL",
   adminModeType: null,
-  editingClubId: null
+  editingRecordId: null
 };
 
 function escapeHtml(value) {
@@ -226,15 +226,14 @@ function populateDepartmentSelects() {
     .map((d) => `<option value="${d.id}">${escapeHtml(d.code)} — ${escapeHtml(d.name)}</option>`)
     .join("");
 
-  ["profDept", "ttDept"].forEach((id) => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    const prev = el.value;
-    el.innerHTML = optionsHtml;
-    if (prev && [...el.options].some((o) => o.value === prev)) {
-      el.value = prev;
+  const ttDept = document.getElementById("ttDept");
+  if (ttDept) {
+    const prev = ttDept.value;
+    ttDept.innerHTML = optionsHtml;
+    if (prev && [...ttDept.options].some((o) => o.value === prev)) {
+      ttDept.value = prev;
     }
-  });
+  }
 
   const facFilter = document.getElementById("facultyDeptFilter");
   const prevFac = facFilter.value;
@@ -252,8 +251,6 @@ function renderUserState() {
   const topName = document.getElementById("topUserName");
   const topSub = document.getElementById("topUserSub");
   const authBtn = document.getElementById("authActionBtn");
-  const profileForm = document.getElementById("profileForm");
-  const roleBadge = document.getElementById("roleBadge");
 
   const initials = user.full_name
     .split(/\s+/)
@@ -264,35 +261,22 @@ function renderUserState() {
   topName.textContent = user.full_name;
   topSub.textContent = `${user.admission_no} · ${user.department_code}`;
   authBtn.textContent = "Sign Out";
-
-  profileForm.classList.remove("hidden");
-  roleBadge.classList.remove("hidden");
-  roleBadge.textContent = isAdmin ? "Campus Admin" : `Sem ${user.semester} · Sec ${user.section}`;
-  document.getElementById("profileHeaderSub").textContent = `Signed in as ${user.admission_no} (${user.department_name})`;
-
-  document.getElementById("profAdmission").value = user.admission_no;
-  document.getElementById("profName").value = user.full_name;
-  document.getElementById("profEmail").value = user.email;
-  document.getElementById("profPhone").value = user.phone || "";
-  document.getElementById("profDept").value = String(user.department_id);
-  document.getElementById("profYear").value = user.academic_year;
-  document.getElementById("profSem").value = String(user.semester);
-  document.getElementById("profSection").value = user.section;
-  document.getElementById("profCollege").value = user.college;
 }
 
 function renderDepartments() {
   const grid = document.getElementById("departmentsGrid");
+  const isAdmin = state.user && state.user.role === "admin";
   grid.innerHTML = state.departments
     .map(
       (d) => `
       <article class="dept-card" data-dept-id="${d.id}" tabindex="0" role="button">
         <div class="dept-head">
           <span class="dept-icon">${escapeHtml(d.icon)}</span>
-          <div>
+          <div style="min-width:0;flex:1">
             <h4>${escapeHtml(d.code)} · ${escapeHtml(d.name)}</h4>
             <small>${escapeHtml(d.building)}</small>
           </div>
+          ${isAdmin ? `<button class="edit-mini" data-edit-dept="${d.id}" type="button" title="Edit department">✎</button>` : ""}
         </div>
         <p>${escapeHtml(d.description)}</p>
         <div class="dept-meta">
@@ -302,6 +286,16 @@ function renderDepartments() {
       </article>`
     )
     .join("");
+
+  if (isAdmin) {
+    grid.querySelectorAll("[data-edit-dept]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const dept = state.departments.find((d) => d.id === Number(btn.getAttribute("data-edit-dept")));
+        if (dept) openAdminModal("department", dept);
+      });
+    });
+  }
 
   grid.querySelectorAll(".dept-card").forEach((card) => {
     const activate = () => {
@@ -354,14 +348,17 @@ function renderTimetable() {
       const cells = PERIODS.map((p) => {
         const slot = slotMap.get(`${day}-${p.no}`);
         if (!slot) return `<td class="slot-cell" style="color:var(--muted)">—</td>`;
-        const delBtn = isAdmin
-          ? `<button class="delete-mini" data-del-slot="${slot.id}" title="Delete slot" type="button">✕</button>`
+        const adminBtns = isAdmin
+          ? `<div style="display:flex;align-items:center;gap:2px">
+              <button class="edit-mini" data-edit-slot="${slot.id}" title="Edit slot" type="button">✎</button>
+              <button class="delete-mini" data-del-slot="${slot.id}" title="Delete slot" type="button">✕</button>
+            </div>`
           : "";
         return `
           <td class="slot-cell">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:4px">
               <span class="slot-code slot-${escapeHtml(slot.slot_type)}">${escapeHtml(slot.subject_code)} · ${escapeHtml(slot.slot_type)}</span>
-              ${delBtn}
+              ${adminBtns}
             </div>
             <div class="slot-name">${escapeHtml(slot.subject_name)}</div>
             <div class="slot-sub">Room ${escapeHtml(slot.room)}${slot.faculty_name ? ` · ${escapeHtml(slot.faculty_name)}` : ""}</div>
@@ -374,6 +371,12 @@ function renderTimetable() {
   container.innerHTML = `<table><thead><tr><th>Day</th>${headCells}</tr></thead><tbody>${rows}</tbody></table>`;
 
   if (isAdmin) {
+    container.querySelectorAll("[data-edit-slot]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const slot = state.slots.find((s) => s.id === Number(btn.getAttribute("data-edit-slot")));
+        if (slot) openAdminModal("slot", slot);
+      });
+    });
     container.querySelectorAll("[data-del-slot]").forEach((btn) => {
       btn.addEventListener("click", async () => {
         await PortalDB.deleteTimetableSlot(btn.getAttribute("data-del-slot"));
@@ -402,7 +405,11 @@ function renderUpdates() {
       <article class="update-item">
         <div class="update-top">
           <span class="badge">${u.is_pinned ? "📌 " : ""}${escapeHtml(u.category)}${u.department_code ? ` · ${escapeHtml(u.department_code)}` : ""}</span>
-          ${isAdmin ? `<button class="delete-mini" data-del-update="${u.id}" type="button" title="Delete notice">✕</button>` : ""}
+          ${isAdmin ? `
+            <div style="display:flex;align-items:center;gap:2px">
+              <button class="edit-mini" data-edit-update="${u.id}" type="button" title="Edit notice">✎</button>
+              <button class="delete-mini" data-del-update="${u.id}" type="button" title="Delete notice">✕</button>
+            </div>` : ""}
         </div>
         <h4>${escapeHtml(u.title)}</h4>
         <p>${escapeHtml(u.content)}</p>
@@ -415,6 +422,12 @@ function renderUpdates() {
     .join("");
 
   if (isAdmin) {
+    list.querySelectorAll("[data-edit-update]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const notice = state.updates.find((u) => u.id === Number(btn.getAttribute("data-edit-update")));
+        if (notice) openAdminModal("update", notice);
+      });
+    });
     list.querySelectorAll("[data-del-update]").forEach((btn) => {
       btn.addEventListener("click", async () => {
         await PortalDB.deleteUpdate(btn.getAttribute("data-del-update"));
@@ -448,7 +461,11 @@ function renderFaculty() {
             <h4>${escapeHtml(f.full_name)}</h4>
             <small>${escapeHtml(f.designation)} · ${escapeHtml(f.department_code)}</small>
           </div>
-          ${isAdmin ? `<button class="delete-mini" data-del-faculty="${f.id}" type="button" title="Remove faculty">✕</button>` : ""}
+          ${isAdmin ? `
+            <div style="display:flex;align-items:center;gap:2px">
+              <button class="edit-mini" data-edit-faculty="${f.id}" type="button" title="Edit faculty">✎</button>
+              <button class="delete-mini" data-del-faculty="${f.id}" type="button" title="Remove faculty">✕</button>
+            </div>` : ""}
         </div>
         <div class="faculty-details">
           <div><strong>Subject:</strong> ${escapeHtml(f.subject)}</div>
@@ -461,6 +478,12 @@ function renderFaculty() {
     .join("");
 
   if (isAdmin) {
+    grid.querySelectorAll("[data-edit-faculty]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const fac = state.faculty.find((f) => f.id === Number(btn.getAttribute("data-edit-faculty")));
+        if (fac) openAdminModal("faculty", fac);
+      });
+    });
     grid.querySelectorAll("[data-del-faculty]").forEach((btn) => {
       btn.addEventListener("click", async () => {
         await PortalDB.deleteFaculty(btn.getAttribute("data-del-faculty"));
@@ -615,7 +638,7 @@ function renderContactsAndResources() {
         </div>
         <div class="contact-actions">
           <a class="call-chip emergency" href="tel:${escapeHtml(c.phone.replace(/\s+/g, ""))}">${escapeHtml(c.phone)}</a>
-          ${isAdmin && c.id ? `<button class="delete-mini" data-del-contact="${c.id}" type="button" title="Delete contact">✕</button>` : ""}
+          ${isAdmin && c.id ? `<button class="edit-mini" data-edit-contact="${c.id}" type="button" title="Edit contact">✎</button><button class="delete-mini" data-del-contact="${c.id}" type="button" title="Delete contact">✕</button>` : ""}
         </div>
       </div>`
         )
@@ -634,7 +657,7 @@ function renderContactsAndResources() {
         </div>
         <div class="contact-actions">
           <a class="call-chip" href="tel:${escapeHtml(c.phone.replace(/\s+/g, ""))}">${escapeHtml(c.phone)}</a>
-          ${isAdmin && c.id ? `<button class="delete-mini" data-del-contact="${c.id}" type="button" title="Delete office">✕</button>` : ""}
+          ${isAdmin && c.id ? `<button class="edit-mini" data-edit-contact="${c.id}" type="button" title="Edit office">✎</button><button class="delete-mini" data-del-contact="${c.id}" type="button" title="Delete office">✕</button>` : ""}
         </div>
       </div>`
         )
@@ -642,6 +665,12 @@ function renderContactsAndResources() {
     : `<p style="color:var(--muted);font-size:13px">No administration offices added yet.</p>`;
 
   if (isAdmin) {
+    document.querySelectorAll("[data-edit-contact]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const contact = state.contacts.find((c) => c.id === Number(btn.getAttribute("data-edit-contact")));
+        if (contact) openAdminModal(contact.group_type, contact);
+      });
+    });
     document.querySelectorAll("[data-del-contact]").forEach((btn) => {
       btn.addEventListener("click", async () => {
         try {
@@ -672,6 +701,7 @@ function renderContactsAndResources() {
 async function loadStudentsTable() {
   const wrap = document.getElementById("studentsTableWrap");
   const students = await PortalDB.listStudents();
+  state.adminStudents = students;
   wrap.innerHTML = `
     <table>
       <thead>
@@ -682,6 +712,7 @@ async function loadStudentsTable() {
           <th>Year / Sem / Sec</th>
           <th>Email</th>
           <th>Role</th>
+          <th>Actions</th>
         </tr>
       </thead>
       <tbody>
@@ -695,14 +726,22 @@ async function loadStudentsTable() {
             <td>${escapeHtml(s.academic_year)} · Sem ${s.semester} · Sec ${escapeHtml(s.section)}</td>
             <td>${escapeHtml(s.email)}</td>
             <td><span class="badge">${escapeHtml(s.role)}</span></td>
+            <td><button class="edit-mini" data-edit-student="${s.id}" type="button" title="Edit student">✎ Edit</button></td>
           </tr>`
           )
           .join("")}
       </tbody>
     </table>`;
+
+  wrap.querySelectorAll("[data-edit-student]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const student = (state.adminStudents || []).find((s) => s.id === Number(btn.getAttribute("data-edit-student")));
+      if (student) openAdminModal("student", student);
+    });
+  });
 }
 
-/* Auth & Profile Handlers */
+/* Auth Handlers */
 async function signOutAndRedirect() {
   await PortalDB.logout();
   redirectToLogin();
@@ -713,10 +752,8 @@ document.getElementById("authActionBtn").addEventListener("click", () => {
 });
 
 document.getElementById("userChip").addEventListener("click", () => {
-  document.getElementById("profile").scrollIntoView({ behavior: "smooth" });
+  window.location.href = "profile.html";
 });
-
-document.getElementById("openPasswordModalBtn").addEventListener("click", () => openModal("passwordModal"));
 
 document.querySelectorAll("[data-close-modal]").forEach((btn) => {
   btn.addEventListener("click", () => closeModal(btn.getAttribute("data-close-modal")));
@@ -726,48 +763,6 @@ document.querySelectorAll(".modal-overlay").forEach((overlay) => {
   overlay.addEventListener("click", (e) => {
     if (e.target === overlay) overlay.classList.add("hidden");
   });
-});
-
-document.getElementById("profileForm").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  try {
-    state.user = await PortalDB.updateProfile({
-      full_name: document.getElementById("profName").value,
-      email: document.getElementById("profEmail").value,
-      phone: document.getElementById("profPhone").value,
-      department_id: Number(document.getElementById("profDept").value),
-      academic_year: document.getElementById("profYear").value,
-      semester: Number(document.getElementById("profSem").value),
-      section: document.getElementById("profSection").value
-    });
-    renderUserState();
-    showToast("Student profile saved to Turso!", "success");
-  } catch (err) {
-    showToast(err.message, "error");
-  }
-});
-
-document.getElementById("passwordForm").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const currentPassword = document.getElementById("currentPassword").value;
-  const newPassword = document.getElementById("newPassword").value;
-  const confirmPassword = document.getElementById("confirmPassword").value;
-  if (newPassword !== confirmPassword) {
-    showToast("New passwords do not match.", "error");
-    return;
-  }
-  try {
-    await PortalDB.changePassword(currentPassword, newPassword);
-    e.target.reset();
-    closeModal("passwordModal");
-    showToast("Password updated successfully!", "success");
-  } catch (err) {
-    showToast(err.message, "error");
-  }
-});
-
-document.getElementById("logoutBtn").addEventListener("click", () => {
-  signOutAndRedirect().catch((err) => showToast(err.message, "error"));
 });
 
 /* Filters */
@@ -862,68 +857,88 @@ searchInput.addEventListener("keydown", (e) => {
 });
 
 /* Admin Create / Edit Modals */
+function selectOptions(items, selectedVal, labelFn, valueFn) {
+  return items
+    .map((item) => {
+      const val = String(valueFn(item));
+      const sel = val === String(selectedVal ?? "") ? " selected" : "";
+      return `<option value="${escapeHtml(val)}"${sel}>${escapeHtml(labelFn(item))}</option>`;
+    })
+    .join("");
+}
+
 function openAdminModal(type, record = null) {
   state.adminModeType = type;
-  state.editingClubId = type === "club" && record ? record.id : null;
+  state.editingRecordId = record && record.id ? record.id : null;
+  const isEdit = Boolean(state.editingRecordId);
   const titleEl = document.getElementById("adminModalTitle");
   const form = document.getElementById("adminForm");
-  const deptOpts = state.departments.map((d) => `<option value="${d.id}">${escapeHtml(d.code)} — ${escapeHtml(d.name)}</option>`).join("");
-  const facOpts = `<option value="">Unassigned</option>` + state.faculty.map((f) => `<option value="${f.id}">${escapeHtml(f.full_name)}</option>`).join("");
+
+  const deptOpts = (selectedId) =>
+    selectOptions(state.departments, selectedId, (d) => `${d.code} — ${d.name}`, (d) => d.id);
+  const facOpts = (selectedId) =>
+    `<option value="">Unassigned</option>` +
+    selectOptions(state.faculty, selectedId, (f) => f.full_name, (f) => f.id);
 
   if (type === "update") {
-    titleEl.textContent = "📢 Post Campus Notice";
+    titleEl.textContent = isEdit ? "✏️ Edit Campus Notice" : "📢 Post Campus Notice";
+    const cats = ["Academic", "Students", "Events", "Exams"];
     form.innerHTML = `
-      <div class="field"><label>Category</label><select name="category"><option>Academic</option><option>Students</option><option>Events</option><option>Exams</option></select></div>
-      <div class="field"><label>Department (Optional)</label><select name="department_id"><option value="">All Campus</option>${deptOpts}</select></div>
-      <div class="field"><label>Title</label><input name="title" required></div>
-      <div class="field"><label>Message</label><textarea name="content" rows="3" required></textarea></div>
-      <label style="display:flex;align-items:center;gap:8px;font-size:13px"><input type="checkbox" name="is_pinned"> Pin notice to top</label>
-      <button class="btn btn-primary btn-full" type="submit">Publish Notice</button>`;
+      <div class="field"><label>Category</label><select name="category">${selectOptions(cats, record?.category || "Academic", (c) => c, (c) => c)}</select></div>
+      <div class="field"><label>Department (Optional)</label><select name="department_id"><option value="">All Campus</option>${deptOpts(record?.department_id)}</select></div>
+      <div class="field"><label>Title</label><input name="title" value="${escapeHtml(record?.title || "")}" required></div>
+      <div class="field"><label>Message</label><textarea name="content" rows="3" required>${escapeHtml(record?.content || "")}</textarea></div>
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px"><input type="checkbox" name="is_pinned"${record?.is_pinned ? " checked" : ""}> Pin notice to top</label>
+      <button class="btn btn-primary btn-full" type="submit">${isEdit ? "Save Changes" : "Publish Notice"}</button>`;
   } else if (type === "department") {
-    titleEl.textContent = "🏛️ Add Department";
+    titleEl.textContent = isEdit ? "✏️ Edit Department" : "🏛️ Add Department";
     form.innerHTML = `
       <div class="form-grid">
-        <div class="field"><label>Code</label><input name="code" placeholder="AIML" required></div>
-        <div class="field"><label>Icon Emoji</label><input name="icon" value="🏛️" required></div>
-        <div class="field field-full"><label>Department Name</label><input name="name" required></div>
-        <div class="field"><label>HOD Name</label><input name="hod_name" required></div>
-        <div class="field"><label>Building</label><input name="building" placeholder="Block B · 2nd Floor" required></div>
-        <div class="field"><label>Intake</label><input name="intake" type="number" value="60" min="10" required></div>
-        <div class="field field-full"><label>Description</label><textarea name="description" rows="2" required></textarea></div>
+        <div class="field"><label>Code</label><input name="code" value="${escapeHtml(record?.code || "")}" placeholder="AIML" required></div>
+        <div class="field"><label>Icon Emoji</label><input name="icon" value="${escapeHtml(record?.icon || "🏛️")}" required></div>
+        <div class="field field-full"><label>Department Name</label><input name="name" value="${escapeHtml(record?.name || "")}" required></div>
+        <div class="field"><label>HOD Name</label><input name="hod_name" value="${escapeHtml(record?.hod_name || "")}" required></div>
+        <div class="field"><label>Building</label><input name="building" value="${escapeHtml(record?.building || "")}" placeholder="Block B · 2nd Floor" required></div>
+        <div class="field"><label>Intake</label><input name="intake" type="number" value="${escapeHtml(record?.intake ?? 60)}" min="10" required></div>
+        <div class="field field-full"><label>Description</label><textarea name="description" rows="2" required>${escapeHtml(record?.description || "")}</textarea></div>
       </div>
-      <button class="btn btn-primary btn-full" type="submit">Save Department</button>`;
+      <button class="btn btn-primary btn-full" type="submit">${isEdit ? "Save Changes" : "Save Department"}</button>`;
   } else if (type === "faculty") {
-    titleEl.textContent = "👨‍🏫 Add Faculty Member";
+    titleEl.textContent = isEdit ? "✏️ Edit Faculty Member" : "👨‍🏫 Add Faculty Member";
     form.innerHTML = `
       <div class="form-grid">
-        <div class="field"><label>Department</label><select name="department_id">${deptOpts}</select></div>
-        <div class="field"><label>Full Name</label><input name="full_name" required></div>
-        <div class="field"><label>Designation</label><input name="designation" placeholder="Assistant Professor" required></div>
-        <div class="field"><label>Subject</label><input name="subject" required></div>
-        <div class="field"><label>Email</label><input name="email" type="email" required></div>
-        <div class="field"><label>Phone</label><input name="phone" required></div>
-        <div class="field"><label>Office</label><input name="office" placeholder="A-205" required></div>
-        <div class="field"><label>Office Hours</label><input name="office_hours" placeholder="Mon-Fri 2-4 PM" required></div>
+        <div class="field"><label>Department</label><select name="department_id">${deptOpts(record?.department_id)}</select></div>
+        <div class="field"><label>Full Name</label><input name="full_name" value="${escapeHtml(record?.full_name || "")}" required></div>
+        <div class="field"><label>Designation</label><input name="designation" value="${escapeHtml(record?.designation || "")}" placeholder="Assistant Professor" required></div>
+        <div class="field"><label>Subject</label><input name="subject" value="${escapeHtml(record?.subject || "")}" required></div>
+        <div class="field"><label>Email</label><input name="email" type="email" value="${escapeHtml(record?.email || "")}" required></div>
+        <div class="field"><label>Phone</label><input name="phone" value="${escapeHtml(record?.phone || "")}" required></div>
+        <div class="field"><label>Office</label><input name="office" value="${escapeHtml(record?.office || "")}" placeholder="A-205" required></div>
+        <div class="field"><label>Office Hours</label><input name="office_hours" value="${escapeHtml(record?.office_hours || "")}" placeholder="Mon-Fri 2-4 PM" required></div>
+        <div class="field field-full"><label>Avatar Emoji</label><input name="avatar_emoji" value="${escapeHtml(record?.avatar_emoji || "👨‍🏫")}" required></div>
       </div>
-      <button class="btn btn-primary btn-full" type="submit">Add Faculty</button>`;
+      <button class="btn btn-primary btn-full" type="submit">${isEdit ? "Save Changes" : "Add Faculty"}</button>`;
   } else if (type === "slot") {
-    titleEl.textContent = "🗓️ Add or Update Timetable Slot";
+    titleEl.textContent = isEdit ? "✏️ Edit Timetable Slot" : "🗓️ Add or Update Timetable Slot";
+    const curDept = record?.department_id || document.getElementById("ttDept").value;
+    const curSem = record?.semester || document.getElementById("ttSem").value;
+    const curSec = record?.section || document.getElementById("ttSec").value;
+    const slotTypes = ["Lecture", "Lab", "Tutorial", "Activity"];
     form.innerHTML = `
       <div class="form-grid">
-        <div class="field"><label>Department</label><select name="department_id">${deptOpts}</select></div>
-        <div class="field"><label>Semester</label><select name="semester"><option value="1">1</option><option value="2">2</option></select></div>
-        <div class="field"><label>Section</label><select name="section"><option>A</option><option>B</option><option>C</option></select></div>
-        <div class="field"><label>Day</label><select name="day_of_week">${DAYS.map((d) => `<option>${d}</option>`).join("")}</select></div>
-        <div class="field"><label>Period</label><select name="period_no">${PERIODS.map((p) => `<option value="${p.no}">P${p.no} (${p.time})</option>`).join("")}</select></div>
-        <div class="field"><label>Type</label><select name="slot_type"><option>Lecture</option><option>Lab</option><option>Tutorial</option><option>Activity</option></select></div>
-        <div class="field"><label>Subject Code</label><input name="subject_code" placeholder="24CSE13" required></div>
-        <div class="field"><label>Subject Name</label><input name="subject_name" required></div>
-        <div class="field"><label>Room</label><input name="room" placeholder="A-101" required></div>
-        <div class="field"><label>Faculty</label><select name="faculty_id">${facOpts}</select></div>
+        <div class="field"><label>Department</label><select name="department_id">${deptOpts(curDept)}</select></div>
+        <div class="field"><label>Semester</label><select name="semester">${selectOptions([1, 2, 3, 4, 5, 6, 7, 8], curSem, (s) => `Semester ${s}`, (s) => s)}</select></div>
+        <div class="field"><label>Section</label><select name="section">${selectOptions(["A", "B", "C"], curSec, (s) => `Section ${s}`, (s) => s)}</select></div>
+        <div class="field"><label>Day</label><select name="day_of_week">${selectOptions(DAYS, record?.day_of_week || "Monday", (d) => d, (d) => d)}</select></div>
+        <div class="field"><label>Period</label><select name="period_no">${selectOptions(PERIODS, record?.period_no || 1, (p) => `P${p.no} (${p.time})`, (p) => p.no)}</select></div>
+        <div class="field"><label>Type</label><select name="slot_type">${selectOptions(slotTypes, record?.slot_type || "Lecture", (t) => t, (t) => t)}</select></div>
+        <div class="field"><label>Subject Code</label><input name="subject_code" value="${escapeHtml(record?.subject_code || "")}" placeholder="24CSE13" required></div>
+        <div class="field"><label>Subject Name</label><input name="subject_name" value="${escapeHtml(record?.subject_name || "")}" required></div>
+        <div class="field"><label>Room</label><input name="room" value="${escapeHtml(record?.room || "")}" placeholder="A-101" required></div>
+        <div class="field"><label>Faculty</label><select name="faculty_id">${facOpts(record?.faculty_id)}</select></div>
       </div>
       <button class="btn btn-primary btn-full" type="submit">Save Timetable Slot</button>`;
   } else if (type === "club") {
-    const isEdit = Boolean(record);
     titleEl.textContent = isEdit ? "✏️ Edit Club / Student Community" : "🤝 Create Club / Student Community";
     form.innerHTML = `
       <div class="form-grid">
@@ -938,17 +953,35 @@ function openAdminModal(type, record = null) {
       <button class="btn btn-primary btn-full" type="submit">${isEdit ? "Save Changes" : "Create Club / Community"}</button>`;
   } else if (type === "emergency" || type === "administration") {
     const isAdminOffice = type === "administration";
-    titleEl.textContent = isAdminOffice ? "🏢 Add Administration Office" : "🚨 Add Emergency Contact";
+    titleEl.textContent = isEdit
+      ? (isAdminOffice ? "✏️ Edit Administration Office" : "✏️ Edit Emergency Contact")
+      : (isAdminOffice ? "🏢 Add Administration Office" : "🚨 Add Emergency Contact");
     form.innerHTML = `
       <div class="form-grid">
-        <div class="field"><label>${isAdminOffice ? "Office Name" : "Helpline Title"}</label><input name="title" placeholder="${isAdminOffice ? "Placement Cell" : "Fire Station"}" required></div>
-        <div class="field"><label>Icon Emoji</label><input name="icon" value="${isAdminOffice ? "🏢" : "🚨"}" required></div>
-        <div class="field field-full"><label>Services / Details</label><input name="subtitle" placeholder="${isAdminOffice ? "Internships & campus drives (9 AM - 4 PM)" : "24/7 emergency response"}" required></div>
-        <div class="field"><label>Phone Number</label><input name="phone" placeholder="${isAdminOffice ? "+91 80 2843 7150" : "112"}" required></div>
-        <div class="field"><label>Location</label><input name="location" placeholder="${isAdminOffice ? "Admin Block · 2nd Floor" : "Main Gate"}"></div>
-        <div class="field field-full"><label>Email (Optional)</label><input name="email" type="email" placeholder="office@rrce.edu.in"></div>
+        <div class="field"><label>${isAdminOffice ? "Office Name" : "Helpline Title"}</label><input name="title" value="${escapeHtml(record?.title || "")}" placeholder="${isAdminOffice ? "Placement Cell" : "Fire Station"}" required></div>
+        <div class="field"><label>Icon Emoji</label><input name="icon" value="${escapeHtml(record?.icon || (isAdminOffice ? "🏢" : "🚨"))}" required></div>
+        <div class="field field-full"><label>Services / Details</label><input name="subtitle" value="${escapeHtml(record?.subtitle || "")}" placeholder="${isAdminOffice ? "Internships & campus drives (9 AM - 4 PM)" : "24/7 emergency response"}" required></div>
+        <div class="field"><label>Phone Number</label><input name="phone" value="${escapeHtml(record?.phone || "")}" placeholder="${isAdminOffice ? "+91 80 2843 7150" : "112"}" required></div>
+        <div class="field"><label>Location</label><input name="location" value="${escapeHtml(record?.location || "")}" placeholder="${isAdminOffice ? "Admin Block · 2nd Floor" : "Main Gate"}"></div>
+        <div class="field field-full"><label>Email (Optional)</label><input name="email" type="email" value="${escapeHtml(record?.email || "")}" placeholder="office@rrce.edu.in"></div>
       </div>
-      <button class="btn btn-primary btn-full" type="submit">Save Contact</button>`;
+      <button class="btn btn-primary btn-full" type="submit">${isEdit ? "Save Changes" : "Save Contact"}</button>`;
+  } else if (type === "student" && record) {
+    titleEl.textContent = `✏️ Edit Student (${record.admission_no})`;
+    const years = ["First Year", "Second Year", "Third Year", "Fourth Year"];
+    const roles = ["student", "admin"];
+    form.innerHTML = `
+      <div class="form-grid">
+        <div class="field"><label>Full Name</label><input name="full_name" value="${escapeHtml(record.full_name)}" required></div>
+        <div class="field"><label>Email</label><input name="email" type="email" value="${escapeHtml(record.email)}" required></div>
+        <div class="field"><label>Phone</label><input name="phone" value="${escapeHtml(record.phone || "")}"></div>
+        <div class="field"><label>Department</label><select name="department_id">${deptOpts(record.department_id)}</select></div>
+        <div class="field"><label>Academic Year</label><select name="academic_year">${selectOptions(years, record.academic_year, (y) => y, (y) => y)}</select></div>
+        <div class="field"><label>Semester</label><select name="semester">${selectOptions([1, 2, 3, 4, 5, 6, 7, 8], record.semester, (s) => `Semester ${s}`, (s) => s)}</select></div>
+        <div class="field"><label>Section</label><select name="section">${selectOptions(["A", "B", "C"], record.section, (s) => `Section ${s}`, (s) => s)}</select></div>
+        <div class="field"><label>Role</label><select name="role">${selectOptions(roles, record.role, (r) => r, (r) => r)}</select></div>
+      </div>
+      <button class="btn btn-primary btn-full" type="submit">Save Student Record</button>`;
   }
 
   openModal("adminModal");
@@ -975,16 +1008,32 @@ document.getElementById("adminForm").addEventListener("submit", async (e) => {
   const fd = new FormData(e.target);
   const payload = Object.fromEntries(fd.entries());
   try {
+    const editId = state.editingRecordId;
     if (state.adminModeType === "update") {
-      await PortalDB.createUpdate({
+      const updatePayload = {
         ...payload,
         department_id: payload.department_id ? Number(payload.department_id) : null,
         is_pinned: fd.get("is_pinned") === "on"
-      });
+      };
+      if (editId) {
+        await PortalDB.updateUpdate(editId, updatePayload);
+      } else {
+        await PortalDB.createUpdate(updatePayload);
+      }
     } else if (state.adminModeType === "department") {
-      await PortalDB.createDepartment({ ...payload, intake: Number(payload.intake) });
+      const deptPayload = { ...payload, intake: Number(payload.intake) };
+      if (editId) {
+        await PortalDB.updateDepartment(editId, deptPayload);
+      } else {
+        await PortalDB.createDepartment(deptPayload);
+      }
     } else if (state.adminModeType === "faculty") {
-      await PortalDB.createFaculty({ ...payload, department_id: Number(payload.department_id) });
+      const facPayload = { ...payload, department_id: Number(payload.department_id) };
+      if (editId) {
+        await PortalDB.updateFaculty(editId, facPayload);
+      } else {
+        await PortalDB.createFaculty(facPayload);
+      }
     } else if (state.adminModeType === "slot") {
       const periodNo = Number(payload.period_no);
       const timeSlot = PERIODS.find((p) => p.no === periodNo)?.time || "09:00 - 09:55";
@@ -997,15 +1046,22 @@ document.getElementById("adminForm").addEventListener("submit", async (e) => {
         faculty_id: payload.faculty_id ? Number(payload.faculty_id) : null
       });
     } else if (state.adminModeType === "club") {
-      if (state.editingClubId) {
-        await PortalDB.updateClub(state.editingClubId, payload);
+      if (editId) {
+        await PortalDB.updateClub(editId, payload);
       } else {
         await PortalDB.createClub(payload);
       }
-      state.editingClubId = null;
     } else if (state.adminModeType === "emergency" || state.adminModeType === "administration") {
-      await PortalDB.createContact({ ...payload, group_type: state.adminModeType });
+      const contactPayload = { ...payload, group_type: state.adminModeType };
+      if (editId) {
+        await PortalDB.updateContact(editId, contactPayload);
+      } else {
+        await PortalDB.createContact(contactPayload);
+      }
+    } else if (state.adminModeType === "student" && editId) {
+      await PortalDB.updateStudentByAdmin(editId, payload);
     }
+    state.editingRecordId = null;
     closeModal("adminModal");
     await loadPortal();
     showToast("Turso database updated successfully!", "success");

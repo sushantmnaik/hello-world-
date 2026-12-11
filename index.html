@@ -30,7 +30,7 @@
     <p class="nav-label">STUDENT MENU</p>
     <nav id="navigation">
       <a class="nav-link active" href="#home"><span aria-hidden="true">⌂</span>Home</a>
-      <a class="nav-link" href="#profile"><span aria-hidden="true">👤</span>Student Profile</a>
+      <a class="nav-link" href="profile.html"><span aria-hidden="true">👤</span>Student Profile</a>
       <a class="nav-link" href="#departments"><span aria-hidden="true">🏛</span>Departments</a>
       <a class="nav-link" href="#timetable"><span aria-hidden="true">▦</span>Timetables</a>
       <a class="nav-link" href="#faculty"><span aria-hidden="true">👨‍🏫</span>Faculty Directory</a>
@@ -92,116 +92,34 @@
     <section class="section quick-strip">
       <div class="quick-grid">
         <a class="quick" href="#timetable"><div class="quick-icon">🗓️</div><div><h3>Class Timetables</h3><p>Filter by branch, sem &amp; section</p></div></a>
-        <a class="quick" href="#profile"><div class="quick-icon">🪪</div><div><h3>Student Profile</h3><p>Update academic info &amp; password</p></div></a>
+        <a class="quick" href="profile.html"><div class="quick-icon">🪪</div><div><h3>Student Profile</h3><p>Update academic info &amp; password</p></div></a>
         <a class="quick" href="#clubs"><div class="quick-icon">🤝</div><div><h3>Clubs &amp; Groups</h3><p>Join student communities</p></div></a>
         <a class="quick" href="#emergency"><div class="quick-icon">🚨</div><div><h3>Emergency 112</h3><p>Campus security &amp; helplines</p></div></a>
       </div>
     </section>
 
-    <div class="layout-2col section">
-      <section class="panel" id="profile">
-        <div class="panel-header">
-          <div class="panel-title">
-            <div class="panel-icon">🪪</div>
-            <div>
-              <h3>Student Account &amp; Profile</h3>
-              <p id="profileHeaderSub">Sign in to manage your saved academic profile</p>
-            </div>
+    <section class="panel section" id="updates">
+      <div class="panel-header">
+        <div class="panel-title">
+          <div class="panel-icon">📢</div>
+          <div>
+            <h3>Daily Updates</h3>
+            <p>Campus announcements &amp; notices</p>
           </div>
-          <span class="role-badge hidden" id="roleBadge">Student</span>
         </div>
+        <button class="btn btn-sm btn-primary admin-only hidden" id="addUpdateBtn" type="button">+ Post Notice</button>
+      </div>
 
-        <form id="profileForm" class="form-grid">
-          <div class="field">
-            <label for="profAdmission">Admission Number</label>
-            <input type="text" id="profAdmission" readonly>
-          </div>
-          <div class="field">
-            <label for="profName">Full Name</label>
-            <input type="text" id="profName" required>
-          </div>
-          <div class="field">
-            <label for="profEmail">College Email</label>
-            <input type="email" id="profEmail" required>
-          </div>
-          <div class="field">
-            <label for="profPhone">Phone Number</label>
-            <input type="tel" id="profPhone" placeholder="+91 98450 00000">
-          </div>
-          <div class="field">
-            <label for="profDept">Department</label>
-            <select id="profDept" required>
-              <option value="Computer Science">Computer Science</option>
-              <option value="Electronics and Communication">Electronics and Communication</option>
-              <option value="Mechanical">Mechanical</option>
-              <option value="Civil">Civil</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="profYear">Academic Year</label>
-            <select id="profYear" required>
-              <option value="First Year">First Year</option>
-              <option value="Second Year">Second Year</option>
-              <option value="Third Year">Third Year</option>
-              <option value="Fourth Year">Fourth Year</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="profSem">Semester</label>
-            <select id="profSem" required>
-              <option value="1">Semester 1</option>
-              <option value="2">Semester 2</option>
-              <option value="3">Semester 3</option>
-              <option value="4">Semester 4</option>
-              <option value="5">Semester 5</option>
-              <option value="6">Semester 6</option>
-              <option value="7">Semester 7</option>
-              <option value="8">Semester 8</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="profSection">Section</label>
-            <select id="profSection" required>
-              <option value="A">Section A</option>
-              <option value="B">Section B</option>
-              <option value="C">Section C</option>
-            </select>
-          </div>
-          <div class="field field-full">
-            <label for="profCollege">College</label>
-            <input type="text" id="profCollege" value="Rajarajeswari College of Engineering" readonly>
-          </div>
-          <div class="field-full form-actions">
-            <button type="submit" class="btn btn-primary">Save Profile</button>
-            <button type="button" class="btn btn-outline" id="openPasswordModalBtn">🔐 Change Password</button>
-            <button type="button" class="btn btn-danger-outline" id="logoutBtn">Sign Out</button>
-          </div>
-        </form>
-      </section>
+      <div class="filter-pills" id="updateFilters">
+        <button class="pill active" data-cat="ALL" type="button">All</button>
+        <button class="pill" data-cat="Academic" type="button">Academic</button>
+        <button class="pill" data-cat="Students" type="button">Students</button>
+        <button class="pill" data-cat="Events" type="button">Events</button>
+        <button class="pill" data-cat="Exams" type="button">Exams</button>
+      </div>
 
-      <section class="panel" id="updates">
-        <div class="panel-header">
-          <div class="panel-title">
-            <div class="panel-icon">📢</div>
-            <div>
-              <h3>Daily Updates</h3>
-              <p>Campus announcements &amp; notices</p>
-            </div>
-          </div>
-          <button class="btn btn-sm btn-primary admin-only hidden" id="addUpdateBtn" type="button">+ Post Notice</button>
-        </div>
-
-        <div class="filter-pills" id="updateFilters">
-          <button class="pill active" data-cat="ALL" type="button">All</button>
-          <button class="pill" data-cat="Academic" type="button">Academic</button>
-          <button class="pill" data-cat="Students" type="button">Students</button>
-          <button class="pill" data-cat="Events" type="button">Events</button>
-          <button class="pill" data-cat="Exams" type="button">Exams</button>
-        </div>
-
-        <div id="updatesList" class="updates-list"></div>
-      </section>
-    </div>
+      <div id="updatesList" class="updates-list"></div>
+    </section>
 
     <section class="panel section" id="departments">
       <div class="panel-header">
@@ -410,32 +328,7 @@
     <button class="btn btn-sm btn-light" id="openDbModalBtn" type="button">Configure Token</button>
   </div>
 
-  <!-- Password Modal -->
-  <div class="modal-overlay hidden" id="passwordModal" role="dialog" aria-modal="true" aria-labelledby="passwordModalTitle">
-    <div class="modal">
-      <div class="modal-header">
-        <h3 id="passwordModalTitle">🔐 Change Password</h3>
-        <button class="icon-btn" data-close-modal="passwordModal" type="button" aria-label="Close">✕</button>
-      </div>
-      <form id="passwordForm" class="modal-body">
-        <div class="field">
-          <label for="currentPassword">Current Password</label>
-          <input type="password" id="currentPassword" required>
-        </div>
-        <div class="field">
-          <label for="newPassword">New Password (min 6 chars)</label>
-          <input type="password" id="newPassword" minlength="6" required>
-        </div>
-        <div class="field">
-          <label for="confirmPassword">Confirm New Password</label>
-          <input type="password" id="confirmPassword" minlength="6" required>
-        </div>
-        <button type="submit" class="btn btn-primary btn-full">Update Password</button>
-      </form>
-    </div>
-  </div>
-
-  <!-- Admin Action Modal (Notice / Department / Faculty / Timetable Slot) -->
+  <!-- Admin Action Modal (Notice / Department / Faculty / Timetable / Club / Contact / Student) -->
   <div class="modal-overlay hidden" id="adminModal" role="dialog" aria-modal="true" aria-labelledby="adminModalTitle">
     <div class="modal">
       <div class="modal-header">

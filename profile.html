@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Profile | Freshman Guide · RRCE Student Portal</title>
+  <script>
+    try {
+      if (!localStorage.getItem("rrce_portal_session_token")) {
+        window.location.replace("login.html");
+      }
+    } catch {
+      window.location.replace("login.html");
+    }
+  </script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
+    <div class="logo">
+      <div class="logo-icon" aria-hidden="true">🎓</div>
+      <div>
+        <h2>Freshman Guide</h2>
+        <p>RRCE Student Portal</p>
+      </div>
+    </div>
+
+    <p class="nav-label">STUDENT MENU</p>
+    <nav id="navigation">
+      <a class="nav-link" href="index.html#home"><span aria-hidden="true">⌂</span>Home</a>
+      <a class="nav-link active" href="profile.html"><span aria-hidden="true">👤</span>Student Profile</a>
+      <a class="nav-link" href="index.html#departments"><span aria-hidden="true">🏛</span>Departments</a>
+      <a class="nav-link" href="index.html#timetable"><span aria-hidden="true">▦</span>Timetables</a>
+      <a class="nav-link" href="index.html#faculty"><span aria-hidden="true">👨‍🏫</span>Faculty Directory</a>
+      <a class="nav-link" href="index.html#updates"><span aria-hidden="true">📢</span>Daily Updates</a>
+      <a class="nav-link" href="index.html#clubs"><span aria-hidden="true">🤝</span>Clubs &amp; Groups</a>
+      <a class="nav-link" href="index.html#beginners"><span aria-hidden="true">📘</span>Beginner's Guide</a>
+      <a class="nav-link" href="index.html#emergency"><span aria-hidden="true">🚨</span>Emergency Contacts</a>
+      <a class="nav-link" href="index.html#administration"><span aria-hidden="true">🏢</span>Administration</a>
+      <a class="nav-link" href="index.html#rules"><span aria-hidden="true">📋</span>Rules &amp; Resources</a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <button class="db-pill" id="dbStatusBadge" type="button" title="Configure Turso database connection">● Connecting Turso...</button>
+      <p>✦ Learn · Grow · Succeed ✦</p>
+    </div>
+  </aside>
+
+  <header class="topbar">
+    <button class="menu-button" id="menuButton" aria-label="Toggle navigation menu" aria-expanded="false">☰</button>
+
+    <div class="search-wrap" style="display:flex;align-items:center;gap:10px">
+      <a class="btn btn-sm btn-outline" href="index.html">← Back to Portal</a>
+    </div>
+
+    <div class="top-actions">
+      <button class="icon-btn" id="themeToggle" type="button" title="Toggle light/dark theme" aria-label="Toggle theme">🌙</button>
+      <div class="user-chip" id="userChip">
+        <div class="avatar" id="topAvatar">🎓</div>
+        <div class="user-chip-meta">
+          <strong id="topUserName">Student</strong>
+          <small id="topUserSub">Loading profile...</small>
+        </div>
+      </div>
+      <button class="btn btn-sm btn-outline" id="authActionBtn" type="button">Sign Out</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" id="profileHero">
+      <div class="hero-content">
+        <p class="eyebrow">STUDENT ACCOUNT &amp; SETTINGS</p>
+        <h1 id="profileHeroTitle">Your Student <em>Profile</em></h1>
+        <p id="profileHeroSub">Manage your personal details, academic department, semester, and account password.</p>
+      </div>
+      <div class="hero-stats">
+        <div class="stat-pill"><strong id="summaryDept">—</strong><span>Department</span></div>
+        <div class="stat-pill"><strong id="summarySem">—</strong><span>Semester / Sec</span></div>
+        <div class="stat-pill"><strong id="summaryClubs">0</strong><span>Joined Clubs</span></div>
+        <div class="stat-pill"><strong id="summaryGuide">0%</strong><span>Guide Done</span></div>
+      </div>
+    </section>
+
+    <div class="layout-2col section">
+      <section class="panel" id="profile">
+        <div class="panel-header">
+          <div class="panel-title">
+            <div class="panel-icon">🪪</div>
+            <div>
+              <h3>Personal &amp; Academic Information</h3>
+              <p id="profileHeaderSub">Loading your saved academic profile...</p>
+            </div>
+          </div>
+          <span class="role-badge hidden" id="roleBadge">Student</span>
+        </div>
+
+        <form id="profileForm" class="form-grid">
+          <div class="field">
+            <label for="profAdmission">Admission Number</label>
+            <input type="text" id="profAdmission" readonly>
+          </div>
+          <div class="field">
+            <label for="profName">Full Name</label>
+            <input type="text" id="profName" required>
+          </div>
+          <div class="field">
+            <label for="profEmail">College Email</label>
+            <input type="email" id="profEmail" required>
+          </div>
+          <div class="field">
+            <label for="profPhone">Phone Number</label>
+            <input type="tel" id="profPhone" placeholder="+91 98450 00000">
+          </div>
+          <div class="field">
+            <label for="profDept">Department</label>
+            <select id="profDept" required></select>
+          </div>
+          <div class="field">
+            <label for="profYear">Academic Year</label>
+            <select id="profYear" required>
+              <option value="First Year">First Year</option>
+              <option value="Second Year">Second Year</option>
+              <option value="Third Year">Third Year</option>
+              <option value="Fourth Year">Fourth Year</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="profSem">Semester</label>
+            <select id="profSem" required>
+              <option value="1">Semester 1</option>
+              <option value="2">Semester 2</option>
+              <option value="3">Semester 3</option>
+              <option value="4">Semester 4</option>
+              <option value="5">Semester 5</option>
+              <option value="6">Semester 6</option>
+              <option value="7">Semester 7</option>
+              <option value="8">Semester 8</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="profSection">Section</label>
+            <select id="profSection" required>
+              <option value="A">Section A</option>
+              <option value="B">Section B</option>
+              <option value="C">Section C</option>
+            </select>
+          </div>
+          <div class="field field-full">
+            <label for="profCollege">College</label>
+            <input type="text" id="profCollege" value="Rajarajeswari College of Engineering" readonly>
+          </div>
+          <div class="field-full form-actions">
+            <button type="submit" class="btn btn-primary">Save Profile</button>
+            <button type="button" class="btn btn-outline" id="openPasswordModalBtn">🔐 Change Password</button>
+            <button type="button" class="btn btn-danger-outline" id="logoutBtn">Sign Out</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <div class="panel-icon">🤝</div>
+            <div>
+              <h3>My Clubs &amp; Security</h3>
+              <p>Your memberships and account protection</p>
+            </div>
+          </div>
+          <a class="btn btn-sm btn-outline" href="index.html#clubs">Explore Clubs →</a>
+        </div>
+
+        <div id="myClubsList" style="display:grid;gap:10px;margin-bottom:18px"></div>
+
+        <div class="empty-callout">
+          <div>
+            <strong>🔐 Account Security</strong>
+            <p style="margin-top:4px">Keep your student account secure by updating your password periodically.</p>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-outline" id="secChangePassBtn">Change Password</button>
+            <a class="btn btn-primary" href="index.html#timetable">View My Timetable</a>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <footer>
+      <span>© 2026 Freshman Guide | Rajarajeswari College of Engineering</span>
+      <span>Static Portal · Powered by Turso (libSQL) · Learn · Grow · Succeed ♥</span>
+    </footer>
+  </main>
+
+  <!-- Password Modal -->
+  <div class="modal-overlay hidden" id="passwordModal" role="dialog" aria-modal="true" aria-labelledby="passwordModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="passwordModalTitle">🔐 Change Password</h3>
+        <button class="icon-btn" data-close-modal="passwordModal" type="button" aria-label="Close">✕</button>
+      </div>
+      <form id="passwordForm" class="modal-body">
+        <div class="field">
+          <label for="currentPassword">Current Password</label>
+          <input type="password" id="currentPassword" required>
+        </div>
+        <div class="field">
+          <label for="newPassword">New Password (min 6 chars)</label>
+          <input type="password" id="newPassword" minlength="6" required>
+        </div>
+        <div class="field">
+          <label for="confirmPassword">Confirm New Password</label>
+          <input type="password" id="confirmPassword" minlength="6" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Update Password</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Turso Database Modal -->
+  <div class="modal-overlay hidden" id="dbModal" role="dialog" aria-modal="true" aria-labelledby="dbModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="dbModalTitle">🗄️ Turso Database Connection</h3>
+        <button class="icon-btn" data-close-modal="dbModal" type="button" aria-label="Close">✕</button>
+      </div>
+      <form id="dbConfigForm" class="modal-body">
+        <div class="field">
+          <label for="dbUrlInput">Turso Database URL</label>
+          <input type="text" id="dbUrlInput" value="libsql://fr-sushantmnaik.aws-ap-south-1.turso.io" required>
+        </div>
+        <div class="field">
+          <label for="dbTokenInput">Turso Auth Token</label>
+          <input type="password" id="dbTokenInput" placeholder="Paste TURSO_AUTH_TOKEN (or configure .env)">
+        </div>
+        <div class="btn-row">
+          <button type="submit" class="btn btn-primary" style="flex:1">Save &amp; Connect</button>
+          <button type="button" class="btn btn-outline" id="clearDbOverrideBtn">Use .env / Reset</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script src="env.js" onerror="void 0"></script>
+  <script src="turso.js"></script>
+  <script src="profile.js"></script>
+</body>
+</html>

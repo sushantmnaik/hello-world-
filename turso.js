@@ -935,39 +935,94 @@
     await execWrite("DELETE FROM timetable_slots WHERE id = ?", [Number(id)]);
   }
 
+  function normalizeDepartmentPayload(payload) {
+    const code = String(payload.code || "").trim().toUpperCase();
+    const name = String(payload.name || "").trim();
+    const icon = String(payload.icon || "🏛️").trim();
+    const hodName = String(payload.hod_name || "").trim();
+    const building = String(payload.building || "").trim();
+    const intake = Number(payload.intake || 60);
+    const description = String(payload.description || "").trim();
+    if (!code || !name || !hodName || !building || !description || !Number.isFinite(intake) || intake <= 0) {
+      throw new Error("All department fields are required.");
+    }
+    return { code, name, icon, hodName, building, intake, description };
+  }
+
   async function createDepartment(payload) {
     await requireAdmin();
+    const d = normalizeDepartmentPayload(payload);
+    const exists = await queryOne("SELECT id FROM departments WHERE UPPER(code) = ? OR LOWER(name) = ?", [d.code, d.name.toLowerCase()]);
+    if (exists) throw new Error("Department code or name already exists.");
     await execWrite(
       `INSERT INTO departments (code, name, icon, hod_name, building, intake, description) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      [
-        String(payload.code).trim().toUpperCase(),
-        String(payload.name).trim(),
-        String(payload.icon || "🏛️").trim(),
-        String(payload.hod_name).trim(),
-        String(payload.building).trim(),
-        Number(payload.intake || 60),
-        String(payload.description).trim()
-      ]
+      [d.code, d.name, d.icon, d.hodName, d.building, d.intake, d.description]
     );
+  }
+
+  async function updateDepartment(id, payload) {
+    await requireAdmin();
+    const deptId = Number(id);
+    if (!Number.isInteger(deptId) || deptId <= 0) throw new Error("Invalid department ID.");
+    const existing = await queryOne("SELECT id FROM departments WHERE id = ?", [deptId]);
+    if (!existing) throw new Error("Department not found.");
+    const d = normalizeDepartmentPayload(payload);
+    const clash = await queryOne(
+      "SELECT id FROM departments WHERE (UPPER(code) = ? OR LOWER(name) = ?) AND id != ?",
+      [d.code, d.name.toLowerCase(), deptId]
+    );
+    if (clash) throw new Error("Department code or name already exists.");
+    await execWrite(
+      `UPDATE departments SET code = ?, name = ?, icon = ?, hod_name = ?, building = ?, intake = ?, description = ? WHERE id = ?`,
+      [d.code, d.name, d.icon, d.hodName, d.building, d.intake, d.description, deptId]
+    );
+    return queryOne("SELECT * FROM departments WHERE id = ?", [deptId]);
+  }
+
+  function normalizeFacultyPayload(payload) {
+    const departmentId = Number(payload.department_id);
+    const fullName = String(payload.full_name || "").trim();
+    const designation = String(payload.designation || "").trim();
+    const subject = String(payload.subject || "").trim();
+    const email = String(payload.email || "").trim().toLowerCase();
+    const phone = String(payload.phone || "").trim();
+    const office = String(payload.office || "").trim();
+    const officeHours = String(payload.office_hours || "").trim();
+    const avatarEmoji = String(payload.avatar_emoji || "👨‍🏫").trim();
+    if (!Number.isInteger(departmentId) || !fullName || !designation || !subject || !email || !phone || !office || !officeHours) {
+      throw new Error("All faculty fields are required.");
+    }
+    return { departmentId, fullName, designation, subject, email, phone, office, officeHours, avatarEmoji };
   }
 
   async function createFaculty(payload) {
     await requireAdmin();
+    const f = normalizeFacultyPayload(payload);
+    const clash = await queryOne("SELECT id FROM faculty WHERE LOWER(email) = ?", [f.email]);
+    if (clash) throw new Error("A faculty member with this email already exists.");
     await execWrite(
       `INSERT INTO faculty (department_id, full_name, designation, subject, email, phone, office, office_hours, avatar_emoji)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        Number(payload.department_id),
-        String(payload.full_name).trim(),
-        String(payload.designation).trim(),
-        String(payload.subject).trim(),
-        String(payload.email).trim().toLowerCase(),
-        String(payload.phone).trim(),
-        String(payload.office).trim(),
-        String(payload.office_hours).trim(),
-        String(payload.avatar_emoji || "👨‍🏫").trim()
-      ]
+      [f.departmentId, f.fullName, f.designation, f.subject, f.email, f.phone, f.office, f.officeHours, f.avatarEmoji]
     );
+  }
+
+  async function updateFaculty(id, payload) {
+    await requireAdmin();
+    const facId = Number(id);
+    if (!Number.isInteger(facId) || facId <= 0) throw new Error("Invalid faculty ID.");
+    const existing = await queryOne("SELECT id FROM faculty WHERE id = ?", [facId]);
+    if (!existing) throw new Error("Faculty member not found.");
+    const f = normalizeFacultyPayload(payload);
+    const clash = await queryOne("SELECT id FROM faculty WHERE LOWER(email) = ? AND id != ?", [f.email, facId]);
+    if (clash) throw new Error("A faculty member with this email already exists.");
+    await execWrite(
+      `UPDATE faculty
+       SET department_id = ?, full_name = ?, designation = ?, subject = ?, email = ?, phone = ?, office = ?, office_hours = ?, avatar_emoji = ?
+       WHERE id = ?`,
+      [f.departmentId, f.fullName, f.designation, f.subject, f.email, f.phone, f.office, f.officeHours, f.avatarEmoji, facId]
+    );
+    return queryOne("SELECT * FROM faculty WHERE id = ?", [facId]);
   }
 
   async function deleteFaculty(id) {
@@ -977,18 +1032,35 @@
 
   async function createUpdate(payload) {
     const user = await requireAdmin();
+    const title = String(payload.title || "").trim();
+    const content = String(payload.content || "").trim();
+    if (!title || !content) throw new Error("Title and message are required.");
     await execWrite(
       `INSERT INTO updates (category, title, content, department_id, is_pinned, published_by)
        VALUES (?, ?, ?, ?, ?, ?)`,
       [
         payload.category,
-        String(payload.title).trim(),
-        String(payload.content).trim(),
+        title,
+        content,
         payload.department_id ? Number(payload.department_id) : null,
         payload.is_pinned ? 1 : 0,
         user.full_name
       ]
     );
+  }
+
+  async function updateUpdate(id, payload) {
+    await requireAdmin();
+    const updateId = Number(id);
+    if (!Number.isInteger(updateId) || updateId <= 0) throw new Error("Invalid notice ID.");
+    const title = String(payload.title || "").trim();
+    const content = String(payload.content || "").trim();
+    if (!title || !content) throw new Error("Title and message are required.");
+    await execWrite(
+      `UPDATE updates SET category = ?, title = ?, content = ?, department_id = ?, is_pinned = ? WHERE id = ?`,
+      [payload.category, title, content, payload.department_id ? Number(payload.department_id) : null, payload.is_pinned ? 1 : 0, updateId]
+    );
+    return queryOne("SELECT * FROM updates WHERE id = ?", [updateId]);
   }
 
   async function deleteUpdate(id) {
@@ -1067,8 +1139,7 @@
     await execWrite("DELETE FROM clubs WHERE id = ?", [Number(id)]);
   }
 
-  async function createContact(payload) {
-    await requireAdmin();
+  function normalizeContactPayload(payload) {
     const groupType = payload.group_type === "administration" ? "administration" : "emergency";
     const title = String(payload.title || "").trim();
     const subtitle = String(payload.subtitle || "").trim();
@@ -1076,22 +1147,69 @@
     const email = String(payload.email || "").trim().toLowerCase();
     const location = String(payload.location || "").trim();
     const icon = String(payload.icon || (groupType === "emergency" ? "🚨" : "🏢")).trim();
-
     if (!title || !subtitle || !phone) {
       throw new Error("Title, description, and phone number are required.");
     }
+    return { groupType, title, subtitle, phone, email, location, icon };
+  }
 
+  async function createContact(payload) {
+    await requireAdmin();
+    const c = normalizeContactPayload(payload);
     const res = await execWrite(
       `INSERT INTO contacts (group_type, title, subtitle, phone, email, location, icon)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      [groupType, title, subtitle, phone, email, location, icon]
+      [c.groupType, c.title, c.subtitle, c.phone, c.email, c.location, c.icon]
     );
     return queryOne("SELECT * FROM contacts WHERE id = ?", [res.lastInsertRowid]);
+  }
+
+  async function updateContact(id, payload) {
+    await requireAdmin();
+    const contactId = Number(id);
+    if (!Number.isInteger(contactId) || contactId <= 0) throw new Error("Invalid contact ID.");
+    const c = normalizeContactPayload(payload);
+    await execWrite(
+      `UPDATE contacts SET title = ?, subtitle = ?, phone = ?, email = ?, location = ?, icon = ? WHERE id = ?`,
+      [c.title, c.subtitle, c.phone, c.email, c.location, c.icon, contactId]
+    );
+    return queryOne("SELECT * FROM contacts WHERE id = ?", [contactId]);
   }
 
   async function deleteContact(id) {
     await requireAdmin();
     await execWrite("DELETE FROM contacts WHERE id = ?", [Number(id)]);
+  }
+
+  async function updateStudentByAdmin(id, payload) {
+    await requireAdmin();
+    const studentId = Number(id);
+    if (!Number.isInteger(studentId) || studentId <= 0) throw new Error("Invalid student ID.");
+    const fullName = String(payload.full_name || "").trim();
+    const email = String(payload.email || "").trim().toLowerCase();
+    const departmentId = Number(payload.department_id);
+    const academicYear = String(payload.academic_year || "First Year").trim();
+    const semester = Number(payload.semester || 1);
+    const section = String(payload.section || "A").trim().toUpperCase();
+    const phone = String(payload.phone || "").trim();
+    const role = payload.role === "admin" ? "admin" : "student";
+    if (!fullName || !email || !Number.isInteger(departmentId)) {
+      throw new Error("Full name, email, and department are required.");
+    }
+    const clash = await queryOne("SELECT id FROM students WHERE LOWER(email) = ? AND id != ?", [email, studentId]);
+    if (clash) throw new Error("Email is already used by another account.");
+    await execWrite(
+      `UPDATE students
+       SET full_name = ?, email = ?, department_id = ?, academic_year = ?, semester = ?, section = ?, phone = ?, role = ?, updated_at = datetime('now')
+       WHERE id = ?`,
+      [fullName, email, departmentId, academicYear, semester, section, phone, role, studentId]
+    );
+    return queryOne(
+      `SELECT st.id, st.admission_no, st.full_name, st.email, st.department_id, d.code AS department_code, d.name AS department_name,
+              st.academic_year, st.semester, st.section, st.phone, st.role, st.created_at
+       FROM students st JOIN departments d ON d.id = st.department_id WHERE st.id = ?`,
+      [studentId]
+    );
   }
 
   async function toggleClub(clubId) {
@@ -1201,15 +1319,20 @@
     upsertTimetableSlot,
     deleteTimetableSlot,
     createDepartment,
+    updateDepartment,
     createFaculty,
+    updateFaculty,
     deleteFaculty,
     createUpdate,
+    updateUpdate,
     deleteUpdate,
     createClub,
     updateClub,
     deleteClub,
     createContact,
+    updateContact,
     deleteContact,
+    updateStudentByAdmin,
     toggleClub,
     createTask,
     updateTask,
